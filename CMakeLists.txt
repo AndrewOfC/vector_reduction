@@ -22,11 +22,11 @@ set(__SAVE_C_FLAGS "${CMAKE_C_FLAGS}")
 set(__SAVE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
 
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "(x86|X86|amd64|AMD64)")
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=native")
-    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -march=native")
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=native -fast-math")
+    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -march=native -fast-math")
 else()
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=native")
-    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -march=native")
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=native -fast-math")
+    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -march=native -fast-math")
 endif()
 
 check_cxx_source_compiles("
@@ -85,7 +85,7 @@ add_executable(redux redux.cpp
         samplecounts.cpp
 )
 target_include_directories(redux PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib)
-target_link_libraries(redux PRIVATE vector_reduce Boost::program_options Boost::timer Boost::json)
+target_link_libraries(redux PRIVATE vector_reduce Boost::program_options Boost::timer Boost::json -ltbb)
 
 
 add_executable(unittests unittests.cpp)

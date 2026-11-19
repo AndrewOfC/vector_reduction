@@ -33,12 +33,14 @@
 #include <boost/timer/timer.hpp>
 #include <iomanip>
 #include <random>
+#include <execution>
 #include <boost/range/numeric.hpp>
 #include <boost/program_options.hpp>
 #include <boost/json.hpp>
 #include <sys/mman.h>
 
 #include "redux.hpp"
+#include "vectorthreading.hpp"
 #include "vector_reduce.h"
 
 using namespace std;
@@ -85,6 +87,7 @@ void tag_invoke(boost::json::value_from_tag, boost::json::value& jv, const Bench
         {"std_vararg_speedup", record.std_vararg_speedup},
         {"std_vararg_speedup_simd", record.std_vararg_speedup_simd},
         {"sve_speedup", record.sve_speedup},
+        {"threaded_speedup", record.threaded_speedup}
     };
 }
 
@@ -164,26 +167,58 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
         std_elapsed = timer.elapsed().user;
     }
     iterations = total_iterations;
-
     /*
      * vector_reduce_simple
      */
     cout << "standard Result: " << result << "  " << timer.format(5, formatt) << endl;
 
     /*
-     * std::reduce
+     * Threading
+     */
+    VectorThreading<T> threading(vector_reduce_simd, 2);
+    threading.start();
+
+    cpu_timer timer8 ;
+    for (size_t i = 0; i < iterations; ++i)
+    {
+        result = threading.reduce(data.data(), count, initial);
+    }
+    timer8.stop();
+    auto elapsed = timer8.elapsed().user ;
+    record.threaded_speedup = (double)std_elapsed / (double)elapsed;
+    cout << "threaded speedup:                   " << std::fixed << std::setprecision(2) << record.threaded_speedup << endl;
+
+    /*
+     * std::execution::par
      */
     cpu_timer timer1;
     for (size_t i = 0; i < iterations; ++i)
     {
-        check_result = std::reduce(data.begin(), data.end(), initial);
+        check_result = std::reduce(std::execution::par, data.begin(), data.end(), initial);
         //check_result = vector_reduce_simple(data.data(), count, initial);
         //check_result = boost::accumulate(data, initial);
     }
     timer1.stop();
-    auto elapsed = timer1.elapsed().user;
+    elapsed = timer1.elapsed().user;
+    record.std_reduce_speedup = (double)std_elapsed / (double)elapsed;
+    cout << "std::execution::par speedup:        " << std::fixed << std::setprecision(2) << record.std_reduce_speedup << endl;
+
+    /*
+     * std::reduce
+     */
+    cpu_timer timer1a;
+    for (size_t i = 0; i < iterations; ++i)
+    {
+        check_result = std::reduce(std::execution::par, data.begin(), data.end(), initial);
+        //check_result = vector_reduce_simple(data.data(), count, initial);
+        //check_result = boost::accumulate(data, initial);
+    }
+    timer1a.stop();
+    elapsed = timer1a.elapsed().user;
     record.std_reduce_speedup = (double)std_elapsed / (double)elapsed;
     cout << "std::reduce speedup:        " << std::fixed << std::setprecision(2) << record.std_reduce_speedup << endl;
+
+
     /*
      * vector_reduce
      */

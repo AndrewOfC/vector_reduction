@@ -33,6 +33,7 @@
 #include <gtest/gtest.h>
 
 #include "vector_reduce.h"
+#include <vectorthreading.hpp>
 
 template<typename ty>
 using vector_aligned64_t = std::vector<ty, boost::alignment::aligned_allocator<ty, 64>>;
@@ -70,6 +71,11 @@ void TrivalTestInner(size_t n) {
     check = va_reduce_simd(data.data(), data.size(), static_cast<T>(0));
     EXPECT_EQ(correct, check) << "va_reduce_simd() failed" ;
 
+    VectorThreading<T> threading(vector_reduce);
+    threading.start();
+    check = threading.reduce(data.data(), data.size(), static_cast<T>(0));
+    EXPECT_EQ(correct, check) << "VectorThreading failed " << data.size() ;
+
 #if defined(__ARM_FEATURE_SVE)
     check = sve_reduce(data.data(), data.size(), static_cast<T>(0));
     EXPECT_EQ(correct, check) << "sve_reduce failed";
@@ -82,8 +88,8 @@ void TrivialTest()
 {
     vector_aligned64_t<T> data;
     size_t n = (VECTOR_SIZE_IN_BITS/(sizeof(T)*8))*64;
-    TrivalTestInner<T>(n+129);
     TrivalTestInner<T>(n+65);
+    TrivalTestInner<T>(n+129);
     TrivalTestInner<T>(n+33);
     TrivalTestInner<T>(n+17);
     TrivalTestInner<T>(511);
@@ -109,4 +115,21 @@ TEST(VectorReduceTest, TrivialInt64) {
 
 TEST(VectorReduceTest, TrivialInt32) {
     TrivialTest<int32_t>();
+}
+
+TEST(Threading, Double)
+{
+    vector_aligned64_t<double> data ;
+    CreateTrivialData(data, 40960);
+    auto correct = std::reduce(data.begin(), data.end(), static_cast<double>(0));
+
+    VectorThreading <double> threading(vector_reduce_double);
+    threading.start();
+
+    for ( int i = 0; i < 10000 ; i++ ) {
+        auto check = threading.reduce(data.data(), data.size(), static_cast<double>(0));
+        EXPECT_EQ(correct, check) << "VectorThreading failed";
+    }
+
+
 }

@@ -42,7 +42,8 @@ struct BenchmarkRecord {
     BenchmarkRecord(const BenchmarkRecord& record) : type_name(record.type_name), sample_count(record.sample_count), iterations(record.iterations),
                                                       std_reduce_speedup(record.std_reduce_speedup), intrinsic_speedup(record.intrinsic_speedup),
                                                       std_simd_speedup(record.std_simd_speedup), std_simple_simd_speedup(record.std_simple_simd_speedup),
-                                                      std_vararg_speedup(record.std_vararg_speedup), std_vararg_speedup_simd(record.std_vararg_speedup_simd) {}
+                                                      std_vararg_speedup(record.std_vararg_speedup), std_vararg_speedup_simd(record.std_vararg_speedup_simd),
+                                                      sve_speedup(record.sve_speedup), threaded_speedup(record.threaded_speedup) {}
 
     std::string type_name ;
     size_t sample_count ;
@@ -55,6 +56,7 @@ struct BenchmarkRecord {
     double std_vararg_speedup ;
     double std_vararg_speedup_simd ;
     double sve_speedup ;
+    double threaded_speedup ;
 };
 
 struct BenchmarkResults {
