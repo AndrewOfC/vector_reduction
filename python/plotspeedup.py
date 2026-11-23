@@ -77,6 +77,7 @@ def main():
     parser.add_argument("-r", "--render", action="store_true", help="Render the plot")
     parser.add_argument("--sample-count-limit", type=int, default=7000, help="Sample count limit")
     parser.add_argument("--plot-compare", action="store_true", help="Plot comparison")
+    parser.add_argument("--skip-sve", action="store_true", help="Skip SVE")
     args = parser.parse_args()
 
     if args.plot_compare:
@@ -87,8 +88,8 @@ def main():
         data = json.load(open(file))
         machine = data.get("machine", "Unknown Machine")
 
-        keys = ("std_reduce_speedup", "std_simple_simd_speedup", "std_simd_speedup")
-        labels = ("std::reduce", "Simple SIMD", "Unfolded SIMD")
+        keys = ("std_reduce_speedup", "std_simple_simd_speedup", "std_simd_speedup", "cpu_speedup")
+        labels = ("std::reduce", "Simple SIMD", "Unfolded SIMD", "Unfolded CPU" )
         x,ys = gatherSamples(data, args.sample_count_limit, keys)
 
         speedup_std_reduce, ax = plt.subplots()
