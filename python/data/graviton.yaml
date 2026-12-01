@@ -1,0 +1,18 @@
+
+display: true
+# output: graviton.png
+title: "Graviton std SIMD Reduction"
+records: records
+xlabel: "Sample Count"
+ylabel: "Speedup vs Simple Implementation"
+xdata: "sample_count"
+fields:
+    - key: std_simd_speedup
+      label: "std Speedup"
+plots:
+    - title: "Graviton 2"
+      data: ../data/c6g.2xlarge.json
+    - title: "Graviton 3"
+      data: ../data/c7g.2xlarge.json
+    - title: "Graviton 5"
+      data: ../data/c9g.2xlarge.json
