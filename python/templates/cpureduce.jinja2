@@ -59,14 +59,15 @@ namespace stdx = std::experimental;
 template<typename T>
 T vector_reduce_cpu(const T *src, size_t len, T initial /* = 0 */)
 {
-    {%- for n in steps %}
+    T r00 = 0 ;
+    {%- for n in steps[0:-1] %}
     /*
      *
      */
     while( len >= {{ n }} ) {
-        T {% for i in range(n) %}r{{"%02d" | format(i)}}{% if not loop.last %}, {%endif%}{% endfor %} ;
-
-        {%- for i in range(n) %}
+        T {% for i in range(1,n) %}r{{"%02d" | format(i)}}{% if not loop.last %}, {%endif%}{% endfor %} ;
+        r00 += src[0] ;
+        {%- for i in range(1,n) %}
         r{{ "%02d" | format(i) }} = src[{{i}}] ;
         {%- endfor %}
 
@@ -76,18 +77,12 @@ T vector_reduce_cpu(const T *src, size_t len, T initial /* = 0 */)
         {%- endfor %}
         {%- endfor %}
 
-        initial += r00 ;
-
         len -= {{ n }} ;
         src += {{ n }} ;
     } // while
-
-
     {%- endfor %}
-    // clean up on aisle 3
-    for( size_t i = 0 ; i < len ; i++, src++ ) {
-        initial += *src ;
-    }
+    initial += r00 + (len?src[0]:0) ;
+
 
     return initial ;
 }

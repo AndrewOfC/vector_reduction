@@ -15,8 +15,11 @@ else()
     set(SVE_VECTOR_BITS 0)
 endif()
 
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=native -funsafe-math-optimizations -fvariable-expansion-in-unroller")
+set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -march=native -funsafe-math-optimizations -fvariable-expansion-in-unroller")
+
 set(SVE2_FLAGS "-march=armv8.5-a+sve -msve-vector-bits=${SVE_VECTOR_BITS}")
-set(AVX_FLAGS "-mavx512f -mavx512vl -mavx512bw -mavx512dq -mavx512cd -funroll-loops --param max-unrolled-insns=500")
+set(AVX_FLAGS "-funsafe-math-optimizations -fvariable-expansion-in-unroller -mavx512f -mavx512vl -mavx512bw -mavx512dq -mavx512cd -funroll-loops --param max-unrolled-insns=5000")
 
 set(__SAVE_C_FLAGS "${CMAKE_C_FLAGS}")
 set(__SAVE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")

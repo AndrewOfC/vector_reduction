@@ -37,10 +37,10 @@ def main():
     parser.add_argument("-o", "--output_dir", default="../lib", help="Output directory")
     parser.add_argument("-n", type=int, default=32)
     parser.add_argument("-v", "--verbose", action="store_true")
-    parser.add_argument("--root-template", default="root.jinja2", help="Root template file")
-    parser.add_argument("--sve-root-template", default="sveroot.jinja2", help="Root template file")
-    parser.add_argument("--intrinsics-template", default="intrinsics.jinja2", help="Template file for vectorization")
-    parser.add_argument("--cpu-template", default="cpureduce.jinja2", help="Template file for cpu reduction")
+    parser.add_argument("--root-template", default="templates/root.jinja2", help="Root template file")
+    parser.add_argument("--sve-root-template", default="templates/sveroot.jinja2", help="Root template file")
+    parser.add_argument("--intrinsics-template", default="templates/intrinsics.jinja2", help="Template file for vectorization")
+    parser.add_argument("--cpu-template", default="templates/cpureduce.jinja2", help="Template file for cpu reduction")
     args = parser.parse_args()
 
     file_loader = FileSystemLoader(base)
@@ -98,9 +98,9 @@ def main():
 
     #experimental simd
 
-    for jinja_source, outfile in (("gccsimd.jinja2", "vector_reduce_simd.cpp"),
-                                  ("varargsreduce.jinja2", "vector_reduce_varargs.cpp"),
-                                  ("varargsreduce_simd.jinja2", "vector_reduce_varargs_simd.cpp")):
+    for jinja_source, outfile in (("templates/gccsimd.jinja2", "vector_reduce_simd.cpp"),
+                                  ("templates/varargsreduce.jinja2", "vector_reduce_varargs.cpp"),
+                                  ("templates/varargsreduce_simd.jinja2", "vector_reduce_varargs_simd.cpp")):
         path = os.path.join(args.output_dir, outfile)
 
         template = env.get_template(jinja_source)
