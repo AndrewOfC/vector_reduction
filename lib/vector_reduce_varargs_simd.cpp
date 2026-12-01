@@ -55,17 +55,6 @@ T va_reduce_simd(T *src, size_t len, T initial)
      *
      */
     vinitial = 0 ;
-    while( len >= 32 * sz ) {
-        vinitial += reduce(vector_t<T>(0), &src[0 * sz], &src[1 * sz], &src[2 * sz], &src[3 * sz], &src[4 * sz], &src[5 * sz], &src[6 * sz], &src[7 * sz], &src[8 * sz], &src[9 * sz], &src[10 * sz], &src[11 * sz], &src[12 * sz], &src[13 * sz], &src[14 * sz], &src[15 * sz], &src[16 * sz], &src[17 * sz], &src[18 * sz], &src[19 * sz], &src[20 * sz], &src[21 * sz], &src[22 * sz], &src[23 * sz], &src[24 * sz], &src[25 * sz], &src[26 * sz], &src[27 * sz], &src[28 * sz], &src[29 * sz], &src[30 * sz], &src[31 * sz]) ;
-        len -= 32 * sz ;
-        src += 32 * sz ;
-    } // while
-
-    initial += stdx::reduce(vinitial) ;
-    /*
-     *
-     */
-    vinitial = 0 ;
     while( len >= 16 * sz ) {
         vinitial += reduce(vector_t<T>(0), &src[0 * sz], &src[1 * sz], &src[2 * sz], &src[3 * sz], &src[4 * sz], &src[5 * sz], &src[6 * sz], &src[7 * sz], &src[8 * sz], &src[9 * sz], &src[10 * sz], &src[11 * sz], &src[12 * sz], &src[13 * sz], &src[14 * sz], &src[15 * sz]) ;
         len -= 16 * sz ;

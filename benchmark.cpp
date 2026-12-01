@@ -33,13 +33,14 @@
 #include <boost/timer/timer.hpp>
 #include <iomanip>
 #include <random>
+#include <execution>
 #include <boost/range/numeric.hpp>
 #include <boost/program_options.hpp>
 #include <boost/json.hpp>
 #include <sys/mman.h>
-
 #include "redux.hpp"
 #include "vector_reduce.h"
+
 
 using namespace std;
 using boost::timer::cpu_timer;
@@ -73,61 +74,13 @@ void filldata(vector_aligned64_t<T>& data, size_t size, bool simple)
 }
 
 
-void tag_invoke(boost::json::value_from_tag, boost::json::value& jv, const BenchmarkRecord& record) {
-    jv = {
-        {"type_name", record.type_name},
-        {"sample_count", record.sample_count},
-        {"iterations", record.iterations},
-        {"std_reduce_speedup", record.std_reduce_speedup},
-        {"intrinsic_speedup", record.intrinsic_speedup},
-        {"std_simd_speedup", record.std_simd_speedup},
-        {"std_simple_simd_speedup", record.std_simple_simd_speedup},
-        {"std_vararg_speedup", record.std_vararg_speedup},
-        {"std_vararg_speedup_simd", record.std_vararg_speedup_simd},
-        {"sve_speedup", record.sve_speedup},
-        {"cpu_speedup", record.cpu_speedup}
-    };
-}
-
-BenchmarkRecord tag_invoke(boost::json::value_to_tag<BenchmarkRecord>, const boost::json::value& jv) {
-    BenchmarkRecord record;
-    record.type_name = boost::json::value_to<std::string>(jv.at("type_name"));
-    record.sample_count = static_cast<size_t>(jv.at("sample_count").as_uint64());
-    record.iterations = static_cast<size_t>(jv.at("iterations").as_uint64());
-    record.std_reduce_speedup = boost::json::value_to<double>(jv.at("std_reduce_speedup"));
-    record.intrinsic_speedup = boost::json::value_to<double>(jv.at("intrinsic_speedup"));
-    record.std_simd_speedup = boost::json::value_to<double>(jv.at("std_simd_speedup"));
-    record.std_simple_simd_speedup = boost::json::value_to<double>(jv.at("std_simple_simd_speedup"));
-    record.std_vararg_speedup = boost::json::value_to<double>(jv.at("std_vararg_speedup"));
-    record.std_vararg_speedup_simd = boost::json::value_to<double>(jv.at("std_vararg_speedup_simd"));
-    record.sve_speedup = boost::json::value_to<double>(jv.at("sve_speedup"));
-    record.cpu_speedup = boost::json::value_to<double>(jv.at("cpu_speedup"));
-    return record;
-}
-
-void tag_invoke(boost::json::value_from_tag, boost::json::value& jv, const BenchmarkResults& results) {
-
-    boost::json::array arr;
-
-    for (const auto& record : results.records) {
-        arr.push_back(boost::json::value_from(record));
-    }
-
-    jv = {
-        {"simd_size", std::experimental::native_simd<double>::size()},
-        {"cpu_name", results.cpu_name},
-        {"machine", results.machine},
-        {"time", results.time},
-        {"datetime", results.datetime},
-        {"records", std::move(arr)}
-    };
-}
-
 template<typename T>
 bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkRecord& record, bool simple /*= false*/)
 {
+    ostringstream default_stream ;
     vector_aligned64_t<T> data ;
     filldata(data, count, simple);
+    const auto correct = std::reduce(data.begin(), data.end(), static_cast<T>(0));
     mlock(data.data(), data.size() * sizeof(T)); // prevent paging to disk for performance testing
     record.type_name = typeid(T).name();
     record.sample_count = count;
@@ -140,8 +93,7 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
 
     string formatt = "%u" ;
     T result = 0, initial=0.0 ;
-    T check_result = 0;
-    boost::timer::nanosecond_type std_elapsed ;
+    boost::timer::nanosecond_type simple_elapsed ;
     cpu_timer timer ;
     if ( runTime > 0.0 )
     {
@@ -154,23 +106,25 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
             total_iterations += iterations ;
         }
         timer.stop();
-        std_elapsed = timer.elapsed().user ;
-        cout << "Total iterations: " << total_iterations << endl;
+        simple_elapsed = timer.elapsed().user ;
+        auto deviation_percent = (fabs(result - correct)*100) / correct ;
+        cout << "Total iterations: " << total_iterations ;
+        cout << "  Deviation: " << deviation_percent << "%" << endl;
     }
     else {
        for (unsigned int i = 0; i < iterations; ++i)
         {
             result = vector_reduce_simple(data.data(), count, initial);
-            //check_result = boost::accumulate(data, initial);
+            //correct = boost::accumulate(data, initial);
         }
-        std_elapsed = timer.elapsed().user;
+        simple_elapsed = timer.elapsed().user;
     }
     iterations = total_iterations;
 
     /*
      * vector_reduce_simple
      */
-    cout << "standard Result: " << result << "  " << timer.format(5, formatt) << endl;
+    cout << "simple Result: " << result << "  " << timer.format(5, formatt) << endl;
 
     /*
      * std::reduce
@@ -178,14 +132,34 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
     cpu_timer timer1;
     for (size_t i = 0; i < iterations; ++i)
     {
-        check_result = std::reduce(data.begin(), data.end(), initial);
-        //check_result = vector_reduce_simple(data.data(), count, initial);
-        //check_result = boost::accumulate(data, initial);
+        result = std::reduce(data.begin(), data.end(), initial) ;
+        //correct = boost::accumulate(data, initial);
     }
     timer1.stop();
     auto elapsed = timer1.elapsed().user;
-    record.std_reduce_speedup = (double)std_elapsed / (double)elapsed;
-    cout << "std::reduce speedup:        " << std::fixed << std::setprecision(2) << record.std_reduce_speedup << endl;
+    record.std_reduce_speedup = (double)simple_elapsed / (double)elapsed;
+    cout << "std::reduce speedup:                " << std::fixed << std::setprecision(5) << record.std_reduce_speedup ;
+    cout.copyfmt(default_stream);
+    auto deviation_percent = (fabs(result - correct)*100) / correct ;
+    cout << "  Deviation: " << deviation_percent << "%" << endl;
+
+    /*
+     * std::reduce with execution::par
+     */
+    cpu_timer timer1a;
+    for (size_t i = 0; i < iterations; ++i)
+    {
+        result = std::reduce(std::execution::par, data.begin(), data.end(), initial) ;
+        //correct = boost::accumulate(data, initial);
+    }
+    timer1a.stop();
+    elapsed = timer1a.elapsed().user;
+    record.std_execution_par_speedup = (double)simple_elapsed / (double)elapsed;
+    cout << "std::reduce execution::par speedup: " << std::fixed << std::setprecision(5) << record.std_execution_par_speedup ;
+    cout.copyfmt(default_stream);
+    deviation_percent = (fabs(result - correct)*100) / correct ;
+    cout << "  Deviation: " << deviation_percent << "%" << endl;
+
     /*
      * vector_reduce
      */
@@ -196,9 +170,12 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
     }
     timer2.stop();
     elapsed = timer2.elapsed().user;
-    bool success = almostEqualAbsolute(result, check_result) ;
-    record.intrinsic_speedup = (double)std_elapsed / (double)elapsed;
-    cout << "intrinsics speedup:         " << std::fixed << std::setprecision(2) << record.intrinsic_speedup << endl;
+    bool success = almostEqualAbsolute(result, correct) ;
+    record.intrinsic_speedup = (double)simple_elapsed / (double)elapsed;
+    cout << "intrinsics speedup:                 " << std::fixed << std::setprecision(2) << record.intrinsic_speedup ;
+    cout.copyfmt(default_stream);
+    deviation_percent = (fabs(result - correct)*100) / correct ;
+    cout << "  Deviation: " << deviation_percent << "%" << endl;
     /*
      * vector_reduce_simd
      */
@@ -208,11 +185,14 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
         result = vector_reduce_simd(data.data(), count);
     }
     timer3.stop();
-    success = success && almostEqualAbsolute(result, check_result) ;
+    success = success && almostEqualAbsolute(result, correct) ;
 
     elapsed = timer3.elapsed().user;
-    record.std_simd_speedup = (double)std_elapsed / (double)elapsed;
-    cout << "vector_reduce_simd speedup: " << std::fixed << std::setprecision(2) << record.std_simd_speedup << endl;
+    record.std_simd_speedup = (double)simple_elapsed / (double)elapsed;
+    cout << "vector_reduce_simd speedup:         " << std::fixed << std::setprecision(2) << record.std_simd_speedup ;
+    deviation_percent = (fabs(result - correct)*100) / correct ;
+    cout.copyfmt(default_stream);
+    cout << "  Deviation: " << deviation_percent << "%" << endl;
 
 
     cpu_timer timer4;
@@ -222,13 +202,15 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
     }
     timer4.stop();
     elapsed = timer4.elapsed().user ;
-    record.std_simple_simd_speedup = (double)std_elapsed / (double)elapsed;
-    cout << "simple simd  speedup:       " << std::fixed << std::setprecision(2) << record.std_simple_simd_speedup << endl;
-    success = success && almostEqualAbsolute(result, check_result) ;
+    record.std_simple_simd_speedup = (double)simple_elapsed / (double)elapsed;
+    cout << "simple simd  speedup:               " << std::fixed << std::setprecision(2) << record.std_simple_simd_speedup ;
+    deviation_percent = (fabs(result - correct)*100) / correct ;
+    cout.copyfmt(default_stream);
+    cout << "  Deviation: " << deviation_percent << "%" << endl;
+    success = success && almostEqualAbsolute(result, correct) ;
     if (!success)
     {
-        cerr << "Error: Results do not match!  " << check_result - result << endl;
-
+        cerr << "Error: Results do not match!  " << correct - result << endl;
     }
 
     cpu_timer timer5 ;
@@ -238,8 +220,11 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
     }
     timer5.stop();
     elapsed = timer5.elapsed().user ;
-    record.std_vararg_speedup = (double)std_elapsed / (double)elapsed;
-    cout << "vararg speedup:             " << std::fixed << std::setprecision(2) << record.std_vararg_speedup << endl;
+    record.std_vararg_speedup = (double)simple_elapsed / (double)elapsed;
+    cout << "vararg speedup:                     " << std::fixed << std::setprecision(2) << record.std_vararg_speedup ;
+    cout.copyfmt(default_stream);
+    deviation_percent = (fabs(result - correct)*100) / correct ;
+    cout << "  Deviation: " << deviation_percent << "%" << endl;
 
     cpu_timer timer6 ;
     for (size_t i = 0; i < iterations; ++i)
@@ -248,8 +233,11 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
     }
     timer6.stop();
     elapsed = timer6.elapsed().user ;
-    record.std_vararg_speedup_simd = (double)std_elapsed / (double)elapsed;
-    cout << "vararg simd speedup:        " << std::fixed << std::setprecision(2) << record.std_vararg_speedup_simd << endl;
+    record.std_vararg_speedup_simd = (double)simple_elapsed / (double)elapsed;
+    cout << "vararg simd speedup:                " << std::fixed << std::setprecision(2) << record.std_vararg_speedup_simd ;
+    cout.copyfmt(default_stream);
+    deviation_percent = (fabs(result - correct)*100) / correct ;
+    cout << "  Deviation: " << deviation_percent << "%" << endl;
 #if defined(__ARM_FEATURE_SVE)
     cpu_timer timer7 ;
     for (size_t i = 0; i < iterations; ++i)
@@ -258,8 +246,8 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
     }
     timer7.stop();
     elapsed = timer7.elapsed().user ;
-    record.sve_speedup = (double)std_elapsed / (double)elapsed;
-    cout << "sve speedup:                " << std::fixed << std::setprecision(2) << record.sve_speedup << endl;
+    record.sve_speedup = (double)simple_elapsed / (double)elapsed;
+    cout << "sve speedup:                        " << std::fixed << std::setprecision(2) << record.sve_speedup << endl;
 #else
     record.sve_speedup = 0.0;
 #endif
@@ -271,29 +259,16 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
     }
     timer8.stop();
     elapsed = timer8.elapsed().user ;
-    record.cpu_speedup = (double)std_elapsed / (double)elapsed;
-    cout << "cpu speedup:                " << std::fixed << std::setprecision(2) << record.cpu_speedup << endl;
+    record.cpu_speedup = (double)simple_elapsed / (double)elapsed;
+    cout << "cpu speedup:                        " << std::fixed << std::setprecision(2) << record.cpu_speedup ;
+    cout.copyfmt(default_stream);
+    deviation_percent = (fabs(result - correct)*100) / correct ;
+    cout << "  Deviation: " << deviation_percent << "%" << endl;
 
     munlock(data.data(), data.size() * sizeof(T));
     return success ;
 }
 
-
-int save_benchmark_results(BenchmarkResults& results, const string& filename)
-{
-    boost::json::value json = boost::json::value_from(results) ;
-
-    if ( filename.empty() )
-    {
-        cout << "Benchmark Results:" << endl;
-        cout << json << endl ;
-        return 0 ;
-    }
-
-    ofstream s(filename) ;
-    s << json ;
-    return 0 ;
-}
 
 template bool BenchmarkRun<double>(size_t count, size_t iterations, double runTime, BenchmarkRecord& record, bool simple /*= false*/) ;
 template bool BenchmarkRun<float>(size_t count, size_t iterations, double runTime, BenchmarkRecord& record, bool simple /*= false*/) ;

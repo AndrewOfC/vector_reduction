@@ -31,6 +31,7 @@
 #pragma once
 #ifndef REDUX_REDUX_HPP
 #define REDUX_REDUX_HPP
+#include <list>
 #include <string>
 #include <vector>
 #include <experimental/simd>
@@ -46,6 +47,7 @@ struct BenchmarkRecord {
     size_t iterations;
 
     double std_reduce_speedup ;
+    double std_execution_par_speedup ;
     double intrinsic_speedup ;
     double std_simd_speedup ;
     double std_simple_simd_speedup ;
@@ -58,11 +60,14 @@ struct BenchmarkRecord {
 struct BenchmarkResults {
     BenchmarkResults() = default;
     int simd_size ;
+    std::string cpu_info ;
+    std::string compiler_options ;
     double time ;
     std::string datetime ;
     std::string cpu_name ;
     std::string machine ;
-    std::vector<BenchmarkRecord> records ;
+    std::list<BenchmarkRecord> records ;
+    bool adhoc = true ;
 };
 
 int save_benchmark_results(BenchmarkResults& results, const std::string& filename) ;

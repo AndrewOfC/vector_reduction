@@ -21,6 +21,11 @@ for double precision floating point data with Xeon processors.
 | Unfolded SIMD  | Use of multiple variables (registers) to perform the reduction in parallel   |
 | Unfolded CPU               | Use of multiple variables (registers) to perform the reduction in parallel on the non-vector CPU registers                                                                              |
 
+However in this case, the simple implmentation is not taking advantage of the 
+avx512 registers.  If we enable -ffast-math, we can see the simple implementation is able to take advantage of the avx512 registers, but the unfolded version is still faster.
+
+![](imgs/xeon-8488C-fast-math.png)
+
 ## Unfolding
 
 This is the practice of separating elements of an algorithm that are not 

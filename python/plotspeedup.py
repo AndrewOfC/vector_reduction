@@ -86,10 +86,9 @@ def main():
 
     for file in args.file:
         data = json.load(open(file))
-        machine = data.get("machine", "Unknown Machine")
-
-        keys = ("std_reduce_speedup", "std_simple_simd_speedup", "std_simd_speedup", "cpu_speedup")
-        labels = ("std::reduce", "Simple SIMD", "Unfolded SIMD", "Unfolded CPU" )
+        machine = data.get("cpu_name") or data.get("machine", "unknown")
+        keys = ("std_reduce_speedup", "std_simple_simd_speedup", "std_simd_speedup", "cpu_speedup", "intrinsic_speedup")
+        labels = ("std::reduce", "Simple SIMD", "Unfolded SIMD", "Unfolded CPU", "Intrinsics" )
         x,ys = gatherSamples(data, args.sample_count_limit, keys)
 
         speedup_std_reduce, ax = plt.subplots()

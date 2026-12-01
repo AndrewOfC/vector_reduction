@@ -135,8 +135,6 @@ int main(int argc, char *argv[])
     }
     results.datetime = datetime;
 
-
-
     for ( size_t sample_count : sample_counts ) {
         if (upper > 0 && sample_count > upper)
             break ;
