@@ -128,6 +128,7 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
 {
     vector_aligned64_t<T> data ;
     filldata(data, count, simple);
+    const auto correct = std::reduce(data.begin(), data.end(), static_cast<T>(0));
     mlock(data.data(), data.size() * sizeof(T)); // prevent paging to disk for performance testing
     record.type_name = typeid(T).name();
     record.sample_count = count;
@@ -155,7 +156,9 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
         }
         timer.stop();
         std_elapsed = timer.elapsed().user ;
-        cout << "Total iterations: " << total_iterations << endl;
+        auto deviation_percent = (fabs(result - correct)*100) / correct ;
+        cout << "Total iterations: " << total_iterations ;
+        cout << "  Deviation: " << std::setprecision(2) << deviation_percent << "%" << endl;
     }
     else {
        for (unsigned int i = 0; i < iterations; ++i)
@@ -198,7 +201,9 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
     elapsed = timer2.elapsed().user;
     bool success = almostEqualAbsolute(result, check_result) ;
     record.intrinsic_speedup = (double)std_elapsed / (double)elapsed;
-    cout << "intrinsics speedup:         " << std::fixed << std::setprecision(2) << record.intrinsic_speedup << endl;
+    cout << "intrinsics speedup:         " << std::fixed << std::setprecision(2) << record.intrinsic_speedup ;
+    auto deviation_percent = (fabs(result - correct)*100) / correct ;
+    cout << "  Deviation: " << std::setprecision(2) << deviation_percent << "%" << endl;
     /*
      * vector_reduce_simd
      */
@@ -212,7 +217,9 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
 
     elapsed = timer3.elapsed().user;
     record.std_simd_speedup = (double)std_elapsed / (double)elapsed;
-    cout << "vector_reduce_simd speedup: " << std::fixed << std::setprecision(2) << record.std_simd_speedup << endl;
+    cout << "vector_reduce_simd speedup: " << std::fixed << std::setprecision(2) << record.std_simd_speedup ;
+    deviation_percent = (fabs(result - correct)*100) / correct ;
+    cout << "  Deviation: " << std::setprecision(2) << deviation_percent << "%" << endl;
 
 
     cpu_timer timer4;
@@ -223,7 +230,9 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
     timer4.stop();
     elapsed = timer4.elapsed().user ;
     record.std_simple_simd_speedup = (double)std_elapsed / (double)elapsed;
-    cout << "simple simd  speedup:       " << std::fixed << std::setprecision(2) << record.std_simple_simd_speedup << endl;
+    cout << "simple simd  speedup:       " << std::fixed << std::setprecision(2) << record.std_simple_simd_speedup ;
+    deviation_percent = (fabs(result - correct)*100) / correct ;
+    cout << "  Deviation: " << std::setprecision(2) << deviation_percent << "%" << endl;
     success = success && almostEqualAbsolute(result, check_result) ;
     if (!success)
     {
@@ -239,7 +248,9 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
     timer5.stop();
     elapsed = timer5.elapsed().user ;
     record.std_vararg_speedup = (double)std_elapsed / (double)elapsed;
-    cout << "vararg speedup:             " << std::fixed << std::setprecision(2) << record.std_vararg_speedup << endl;
+    cout << "vararg speedup:             " << std::fixed << std::setprecision(2) << record.std_vararg_speedup ;
+    deviation_percent = (fabs(result - correct)*100) / correct ;
+    cout << "  Deviation: " << std::setprecision(2) << deviation_percent << "%" << endl;
 
     cpu_timer timer6 ;
     for (size_t i = 0; i < iterations; ++i)
@@ -249,7 +260,9 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
     timer6.stop();
     elapsed = timer6.elapsed().user ;
     record.std_vararg_speedup_simd = (double)std_elapsed / (double)elapsed;
-    cout << "vararg simd speedup:        " << std::fixed << std::setprecision(2) << record.std_vararg_speedup_simd << endl;
+    cout << "vararg simd speedup:        " << std::fixed << std::setprecision(2) << record.std_vararg_speedup_simd ;
+    deviation_percent = (fabs(result - correct)*100) / correct ;
+    cout << "  Deviation: " << std::setprecision(2) << deviation_percent << "%" << endl;
 #if defined(__ARM_FEATURE_SVE)
     cpu_timer timer7 ;
     for (size_t i = 0; i < iterations; ++i)
@@ -272,7 +285,9 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
     timer8.stop();
     elapsed = timer8.elapsed().user ;
     record.cpu_speedup = (double)std_elapsed / (double)elapsed;
-    cout << "cpu speedup:                " << std::fixed << std::setprecision(2) << record.cpu_speedup << endl;
+    cout << "cpu speedup:                " << std::fixed << std::setprecision(2) << record.cpu_speedup ;
+    deviation_percent = (fabs(result - correct)*100) / correct ;
+    cout << "  Deviation: " << std::setprecision(2) << deviation_percent << "%" << endl;
 
     munlock(data.data(), data.size() * sizeof(T));
     return success ;
