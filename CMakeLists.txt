@@ -15,8 +15,8 @@ else()
     set(SVE_VECTOR_BITS 0)
 endif()
 
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=native -funsafe-math-optimizations -fvariable-expansion-in-unroller -funroll-loops --param max-unrolled-insns=5000")
-set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -march=native -funsafe-math-optimizations -fvariable-expansion-in-unroller -funroll-loops --param max-unrolled-insns=5000")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=native -ffast-math -fvariable-expansion-in-unroller -funroll-loops --param max-unrolled-insns=5000")
+set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -march=native -ffast-math -fvariable-expansion-in-unroller -funroll-loops --param max-unrolled-insns=5000")
 
 set(SVE2_FLAGS "-march=armv8.5-a+sve -msve-vector-bits=${SVE_VECTOR_BITS}")
 set(AVX_FLAGS "-mavx2")
@@ -73,9 +73,12 @@ else ()
     message(FATAL_ERROR "unsupported architecture (platforms available AVX-512, NEON")
 endif ()
 
-add_subdirectory(lib)
+file(GENERATE
+        OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/build_flags.hpp"
+        CONTENT "#pragma once\n\ninline constexpr const char* kCompilerFlags = \"${CMAKE_CXX_FLAGS}\";\n"
+)
 
-# add_executable(sve2 sve2.cpp)
+add_subdirectory(lib)
 
 ##
 ##
@@ -83,11 +86,13 @@ add_subdirectory(lib)
 add_executable(redux redux.cpp
         redux.cpp
         redux.hpp
+        json_support.cpp
         cpuname.cpp
         benchmark.cpp
         samplecounts.cpp
+        json_support.cpp
 )
-target_include_directories(redux PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib)
+target_include_directories(redux PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(redux PRIVATE vector_reduce Boost::program_options Boost::timer Boost::json)
 
 

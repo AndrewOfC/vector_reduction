@@ -58,6 +58,8 @@ struct BenchmarkRecord {
 struct BenchmarkResults {
     BenchmarkResults() = default;
     int simd_size ;
+    std::string cpu_info ;
+    std::string compiler_options ;
     double time ;
     std::string datetime ;
     std::string cpu_name ;
