@@ -53,6 +53,7 @@ int main(int argc, char *argv[])
     size_t step = 100 ;
     size_t upper = 10000 ;
     bool experiment = false ;
+    int thread_count = 4;
     std::string cpu_name = getCpuNameFromProc(), machine_name = "", json_filename = "tmp.json" ;
     try
     {
@@ -72,7 +73,8 @@ int main(int argc, char *argv[])
             ("int32", "run int32_t")
             ("int64", "run int64_t")
         ("machine-name,m", po::value<std::string>(&machine_name)->default_value("unknown"), "machine name for json output")
-        ("simple", "run simple data set (0,1,2,3...)");
+        ("simple", "run simple data set (0,1,2,3...)")
+        ("thread-count", po::value<int>(&thread_count)->default_value(4), "number of threads to use for threaded reduction");
 
         po::variables_map vm;
         po::store(po::parse_command_line(argc, argv, desc), vm);
@@ -142,22 +144,22 @@ int main(int argc, char *argv[])
         BenchmarkRecord record;
         if ( doDouble)
         {
-            BenchmarkRun<double>(sample_count, iterations, runTime, record, simple);
+            BenchmarkRun<double>(sample_count, iterations, runTime, record, thread_count, simple);
         }
 
         if ( doFloat)
         {
-            BenchmarkRun<float>(sample_count, iterations, runTime, record, simple);
+            BenchmarkRun<float>(sample_count, iterations, runTime, record, thread_count, simple);
         }
 
         if ( doInt32)
         {
-            BenchmarkRun<int32_t>(sample_count, iterations, runTime, record, simple);
+            BenchmarkRun<int32_t>(sample_count, iterations, runTime, record, thread_count, simple);
         }
 
         if ( doInt64)
         {
-            BenchmarkRun<int64_t>(sample_count, iterations, runTime, record, simple);
+            BenchmarkRun<int64_t>(sample_count, iterations, runTime, record, thread_count, simple);
         }
         results.records.push_back(record);
     } // for
