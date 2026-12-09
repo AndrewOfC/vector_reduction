@@ -34,7 +34,7 @@ using namespace std;
 namespace stdx = std::experimental;
 
 template<typename T>
-T vector_reduce_simple(T *src, size_t len, T initial)
+T vector_reduce_simple(const T *src, size_t len, T initial)
 {
     for(size_t i = 0; i < len; i++)
     {
@@ -43,15 +43,15 @@ T vector_reduce_simple(T *src, size_t len, T initial)
     return initial;
 }
 
-template double vector_reduce_simple<double>(double *src, size_t len, double initial);
-template float vector_reduce_simple<float>(float *src, size_t len, float initial);
-template int8_t vector_reduce_simple<int8_t>(int8_t *src, size_t len, int8_t initial);
-template int16_t vector_reduce_simple<int16_t>(int16_t *src, size_t len, int16_t initial);
-template int32_t vector_reduce_simple<int32_t>(int32_t *src, size_t len, int32_t initial);
-template int64_t vector_reduce_simple<int64_t>(int64_t *src, size_t len, int64_t initial);
+template double vector_reduce_simple<double>(const double *src, size_t len, double initial);
+template float vector_reduce_simple<float>(const float *src, size_t len, float initial);
+template int8_t vector_reduce_simple<int8_t>(const int8_t *src, size_t len, int8_t initial);
+template int16_t vector_reduce_simple<int16_t>(const int16_t *src, size_t len, int16_t initial);
+template int32_t vector_reduce_simple<int32_t>(const int32_t *src, size_t len, int32_t initial);
+template int64_t vector_reduce_simple<int64_t>(const int64_t *src, size_t len, int64_t initial);
 
 template<typename T>
-T vector_reduce_simple_simd(T *src, size_t len, T initial)
+T vector_reduce_simple_simd(const T *src, size_t len, T initial)
 {
     typedef stdx::native_simd<T> vector_t ;
     vector_t r, vinitial(0) ;
@@ -70,10 +70,10 @@ T vector_reduce_simple_simd(T *src, size_t len, T initial)
     return initial;
 }
 
-template double vector_reduce_simple_simd<double>(double *src, size_t len, double initial);
-template float vector_reduce_simple_simd<float>(float *src, size_t len, float initial);
-template int8_t vector_reduce_simple_simd<int8_t>(int8_t *src, size_t len, int8_t initial);
-template int16_t vector_reduce_simple_simd<int16_t>(int16_t *src, size_t len, int16_t initial);
-template int32_t vector_reduce_simple_simd<int32_t>(int32_t *src, size_t len, int32_t initial);
-template int64_t vector_reduce_simple_simd<int64_t>(int64_t *src, size_t len, int64_t initial);
+template double vector_reduce_simple_simd<double>(const double *src, size_t len, double initial);
+template float vector_reduce_simple_simd<float>(const float *src, size_t len, float initial);
+template int8_t vector_reduce_simple_simd<int8_t>(const int8_t *src, size_t len, int8_t initial);
+template int16_t vector_reduce_simple_simd<int16_t>(const int16_t *src, size_t len, int16_t initial);
+template int32_t vector_reduce_simple_simd<int32_t>(const int32_t *src, size_t len, int32_t initial);
+template int64_t vector_reduce_simple_simd<int64_t>(const int64_t *src, size_t len, int64_t initial);
 

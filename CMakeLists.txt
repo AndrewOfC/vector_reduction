@@ -57,8 +57,8 @@ check_cxx_source_compiles("
 set(CMAKE_C_FLAGS "${__SAVE_C_FLAGS}" )
 set(CMAKE_CXX_FLAGS "${__SAVE_CXX_FLAGS}")
 
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Wextra -Wpedantic -Werror")
-set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wall -Wextra -Wpedantic -Werror")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DPARALLEL -Wall -Wextra -Wpedantic -Werror")
+set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -DPARALLEL -Wall -Wextra -Wpedantic -Werror")
 if( IS_AVX )
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${AVX_FLAGS}")
     set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${AVX_FLAGS}")

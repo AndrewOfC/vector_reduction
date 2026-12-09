@@ -23,10 +23,12 @@
 # SPDX short identifier: MIT
 
 import argparse
+import re
 
 import matplotlib.pyplot as plt
 import numpy as np
 import json
+import bz2
 
 def gatherSamples(data, sample_count_limit, keys, sample_start=100, sample_step=100):
     x = []
@@ -70,6 +72,35 @@ def plot_comparison(args):
 
     return
 
+Labels = {
+        "std_reduce_speedup": "std::reduce",
+        "std_simple_simd_speedup": "Simple SIMD",
+        "std_simd_speedup": "Unfolded SIMD",
+        "cpu_speedup": "Unfolded CPU",
+        "intrinsic_speedup": "Intrinsics",
+        "std_vararg_speedup": "Varargs",
+        "std_vararg_speedup_simd": "Varargs SIMD",
+        "std_execution_par_speedup": "Execution Parallel",
+        "threaded_speedup": "Threaded",
+        "sve_speedup": "SVE"
+    }
+
+def scrub_compiler_options(opts):
+    removes = {"-Wall", "-Wextra", "-Wpedantic", "-Werror", "-mavx2", "-DPARALLEL"}
+
+    opts = opts.split()
+    opts = [opt for opt in opts if opt not in removes]
+    opts = " ".join(opts)
+    r = re.compile(r"\s+")
+    opts = r.sub(" ", opts)
+
+    return opts
+
+def mkSize(sx):
+    sx = sx.split("x")
+    sx = tuple(int(x) for x in sx)
+    return (*sx, 'px')
+
 def main():
 
     parser = argparse.ArgumentParser()
@@ -78,28 +109,42 @@ def main():
     parser.add_argument("--sample-count-limit", type=int, default=7000, help="Sample count limit")
     parser.add_argument("--plot-compare", action="store_true", help="Plot comparison")
     parser.add_argument("--skip-sve", action="store_true", help="Skip SVE")
+    parser.add_argument("--size", default="800x600", help="Size of the plot")
+    parser.add_argument("-m", "--machine", help="Override Machine name")
     args = parser.parse_args()
 
     if args.plot_compare:
         plot_comparison(args)
         return
 
+    sz = mkSize(args.size)
+
     for file in args.file:
-        data = json.load(open(file))
-        machine = data.get("cpu_name") or data.get("machine", "unknown")
+
+        if file.endswith(".bz2"):
+            data = json.load(bz2.open(file))
+        else:
+            data = json.load(open(file))
+
+        machine = args.machine or data.get("cpu_name") or data.get("machine", "unknown")
         keys = ("std_reduce_speedup", "std_simple_simd_speedup", "std_simd_speedup", "cpu_speedup", "intrinsic_speedup")
-        labels = ("std::reduce", "Simple SIMD", "Unfolded SIMD", "Unfolded CPU", "Intrinsics" )
+
         x,ys = gatherSamples(data, args.sample_count_limit, keys)
 
-        speedup_std_reduce, ax = plt.subplots()
+        speedup_std_reduce, ax = plt.subplots(figsize=sz)
 
-        for i, key in enumerate(labels):
+        for i, key in enumerate(keys):
             y = [ ys[j][i] for j in range(len(x)) ]
-            plt.plot(x,y, label=key)
+            plt.plot(x,y, label=Labels[key])
+
+        title = f"Speedup vs Simple Implementation\n{machine}"
+        if 'compiler_options' in data:
+            opts = scrub_compiler_options(data['compiler_options'])
+            title += f"\n{opts}"
 
         ax.set(xlabel="Sample Count",
                ylabel="Speedup",
-               title=f"Speedup vs Simple Implementation\n{machine}")
+               title=title)
 
         plt.legend()
         if args.render:

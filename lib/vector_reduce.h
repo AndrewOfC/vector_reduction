@@ -243,7 +243,7 @@ T vector_reduce_cpu(const T *src, size_t len, T initial /* = 0 */) ;
  * @return
  */
 template<typename T>
-T va_reduce(T *data, size_t len, T initial) ;
+T va_reduce(const T *data, size_t len, T initial) ;
 
 /**
  * reduction using C++ variadic templates and SIMD operations
@@ -254,7 +254,7 @@ T va_reduce(T *data, size_t len, T initial) ;
  * @return
  */
 template<typename T>
-T va_reduce_simd(T *data, size_t len, T initial) ;
+T va_reduce_simd(const T *data, size_t len, T initial) ;
 
 /**
  * @brief perform a reduction of an array using simple C for loop
@@ -265,7 +265,7 @@ T va_reduce_simd(T *data, size_t len, T initial) ;
  * @return
  */
 template<typename T>
-T vector_reduce_simple(T *src, size_t len, T initial) ;
+T vector_reduce_simple(const T *src, size_t len, T initial) ;
 
 /**
  * @brief perform a reduction of an array using SIMD operations in a simple_loop
@@ -276,7 +276,7 @@ T vector_reduce_simple(T *src, size_t len, T initial) ;
  * @return
  */
 template<typename T>
-T vector_reduce_simple_simd(T *src, size_t len, T initial) ;
+T vector_reduce_simple_simd(const T *src, size_t len, T initial) ;
 
 
 #endif

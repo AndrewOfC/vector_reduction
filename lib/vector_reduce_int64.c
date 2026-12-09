@@ -284,3 +284,4 @@ int64_t vector_reduce_int64(const int64_t *src, size_t len, int64_t initial /* =
 #error "Unsupported CPU or no vectorization defined"
 #endif
 }
+

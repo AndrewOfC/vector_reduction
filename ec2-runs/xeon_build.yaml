@@ -1,0 +1,30 @@
+
+# c6g.2xlarge, c7g.2xlarge, c9g.2xlarge
+
+instance: 'xeon_build2'
+types:
+    - 'c6g.2xlarge'
+    - 'c7g.2xlarge'
+    - 'c9g.2xlarge'
+type: c8a.xlarge
+# type: c7i.metal-24xl
+
+artifacts:
+    - [$HOME/vector_reduction/cmake-build-release/tmp.json, c8a.xlarge-2.json ]
+verbose: true
+keyfile: /home/andrew/.ssh/awsmac2a.pem
+stop: true
+okifrunning: true
+stop_on_error: true
+script: |
+    set -e
+    cd $HOME/vector_reduction
+    git fetch
+    git checkout dev/new-benchmarks   
+    git pull
+    rm -rf cmake-build-release && 
+        mkdir cmake-build-release/ && 
+        cd cmake-build-release && 
+        cmake -DCMAKE_BUILD_TYPE=Release .. && 
+        make -j `nproc`
+    ./redux -t 5 --double -i 1000 -s 100 -u 10000
