@@ -30,29 +30,20 @@ set(AVX_FLAGS "-mavx2")
 set(__SAVE_C_FLAGS "${CMAKE_C_FLAGS}")
 set(__SAVE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
 
-if(CMAKE_SYSTEM_PROCESSOR MATCHES "(x86|X86|amd64|AMD64)")
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=native -fast-math")
-    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -march=native -fast-math")
-else()
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=native -fast-math")
-    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -march=native -fast-math")
-endif()
-
-set(CMAKE_REQUIRED_FLAGS "${CMAKE_CXX_FLAGS}")
 check_cxx_source_compiles("
-    #if defined(__AVX512F__) || defined(__AVX__)
-    int main() { return 0; }
-    #else
-    #error No avx512 support
-    #endif
+#if defined(__AVX512F__) || defined(__AVX__)
+int main() { return 0; }
+#else
+#error No avx512 support
+#endif
 " IS_AVX)
 
 check_cxx_source_compiles("
-    #if defined(__ARM_NEON__) || defined(__ARM_NEON)
-    int main() { return 0; }
-    #else
-    #error no neon support
-    #endif
+#if defined(__ARM_NEON__) || defined(__ARM_NEON)
+int main() { return 0; }
+#else
+#error no neon support
+#endif
 " IS_NEON)
 
 check_cxx_source_compiles("
@@ -62,7 +53,6 @@ check_cxx_source_compiles("
     #error no sve2 support
     #endif
 " IS_SVE2)
-set(IS_AVX 1) # forced for clang
 
 set(CMAKE_C_FLAGS "${__SAVE_C_FLAGS}" )
 set(CMAKE_CXX_FLAGS "${__SAVE_CXX_FLAGS}")
@@ -80,6 +70,7 @@ elseif (IS_NEON)
 else ()
     message(FATAL_ERROR "unsupported architecture (platforms available AVX-512, NEON")
 endif ()
+MESSAGE(STATUS "CMAKE_CXX_FLAGS:${CMAKE_CXX_FLAGS}")
 
 file(GENERATE
         OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/build_flags.hpp"

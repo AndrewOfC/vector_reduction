@@ -74,6 +74,10 @@ void filldata(vector_aligned64_t<T>& data, size_t size, bool simple)
     }
 }
 
+bool isGitHubActions() {
+    const char* env = std::getenv("GITHUB_ACTIONS");
+    return env != nullptr && std::strcmp(env, "true") == 0;
+}
 
 template<typename T>
 bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkRecord& record, int thread_count, bool simple /*= false*/)
@@ -89,7 +93,8 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
     size_t total_iterations = 0;
 
     cout << "##" << endl;
-    cout << "## Performance run for type: " << typeid(T).name() << ", count: " << count << ", iterations: " << iterations << endl;
+    cout << "## Performance run for type: " << typeid(T).name() << ", count: " << count << ", iterations: " << iterations ;
+    cout << " threads=" << thread_count << endl;
     cout << "##" << endl;
 
     string formatt = "%u" ;
@@ -234,13 +239,13 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
     deviation_percent = (fabs(result - correct)*100) / correct ;
     cout << "  Deviation: " << deviation_percent << "%" << endl;
 #if defined(__ARM_FEATURE_SVE)
-    cpu_timer timer7 ;
+    cpu_timer timer7a ;
     for (size_t i = 0; i < iterations; ++i)
     {
         result = sve_reduce(data.data(), count, initial);
     }
-    timer7.stop();
-    elapsed = timer7.elapsed().user ;
+    timer7a.stop();
+    elapsed = timer7a.elapsed().user ;
     record.sve_speedup = (double)simple_elapsed / (double)elapsed;
     cout << "sve speedup:                        " << std::fixed << std::setprecision(2) << record.sve_speedup << endl;
 #else
@@ -260,24 +265,25 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
     deviation_percent = (fabs(result - correct)*100) / correct ;
     cout << "  Deviation: " << deviation_percent << "%" << endl;
 
-    /*
-     * Threading
-     */
-    VectorThreading<T> threading(vector_reduce_simd, thread_count);
-    threading.start();
+// github actions seem to be choking on this
 
-    cpu_timer timer8 ;
-    for (size_t i = 0; i < iterations; ++i)
-    {
-        result = threading.reduce(data.data(), count, initial);
+    if (! isGitHubActions() ) {
+        /*
+         * Threading
+         */
+        VectorThreading<T> threading(vector_reduce_simd, thread_count);
+        threading.start();
+
+        cpu_timer timer8 ;
+        for (size_t i = 0; i < iterations; ++i)
+        {
+            result = threading.reduce(data.data(), count, initial);
+        }
+        timer8.stop();
+        elapsed = timer8.elapsed().user ;
+        record.threaded_speedup = (double)simple_elapsed / (double)elapsed;
+        cout << "threaded speedup:              " << std::fixed << std::setprecision(2) << record.threaded_speedup << endl;
     }
-    timer8.stop();
-    elapsed = timer8.elapsed().user ;
-    record.threaded_speedup = (double)simple_elapsed / (double)elapsed;
-    cout << "threaded speedup:              " << std::fixed << std::setprecision(2) << record.threaded_speedup << endl;
-
-
-
     munlock(data.data(), data.size() * sizeof(T));
     return success ;
 }

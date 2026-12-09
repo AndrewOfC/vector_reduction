@@ -23,6 +23,10 @@ jobs:
     container:
         image: ${{ matrix.image || null }}
     steps:
+      - name: check capabilities
+        run: echo | (gcc -march=native -E -dM - || true) | egrep 'SVE|NEON|AVX'
+      - name: tbb install
+        run: sudo apt-get install -y libtbb-dev
       - name: cpuinfo ${{ matrix.os }}
         run: cat /proc/cpuinfo && lscpu
       - name: json-dev
@@ -40,4 +44,4 @@ jobs:
       - name: Run tests
         run: build/unittests
       - name: benchmark
-        run: build/redux --double -C 10 -i 1000 -t 1
+        run: build/redux --double -c 4000 -i 1000 -t 1 --thread-count 2
