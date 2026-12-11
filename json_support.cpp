@@ -48,7 +48,8 @@ void tag_invoke(boost::json::value_from_tag, boost::json::value& jv, const Bench
         {"std_vararg_speedup_simd", record.std_vararg_speedup_simd},
         {"sve_speedup", record.sve_speedup},
         {"cpu_speedup", record.cpu_speedup},
-        {"threaded_speedup", record.threaded_speedup}
+        {"threaded_speedup", record.threaded_speedup},
+        {"thread_stride_speedup", record.thread_stride_speedup}
     };
 }
 

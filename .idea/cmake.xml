@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="CMakeSharedSettings">
+    <configurations>
+      <configuration PROFILE_NAME="Debug-Docker" ENABLED="true" CONFIG_NAME="Debug" TOOLCHAIN_NAME="Docker" GENERATION_OPTIONS="-G &quot;Unix Makefiles&quot; -DCMAKE_TOOLCHAIN_FILE=x86_64-toolchain.cmake -DCROSS_AMD64=YES" />
+    </configurations>
+  </component>
+</project>

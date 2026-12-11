@@ -1,0 +1,25 @@
+//
+// Created by andrew on 12/10/26.
+//
+
+#pragma once
+#ifndef REDUX_VECTOR_THREAD_STRIDE_HPP
+#define REDUX_VECTOR_THREAD_STRIDE_HPP
+#include "vectorthreading.hpp"
+
+template<typename T>
+class VectorThreadStride : public threadcore {
+public:
+    explicit VectorThreadStride(int num_threads=-1) ;
+    ~VectorThreadStride() override ;
+    T reduce(const T* data, size_t len, T initial = 0) ;
+private:
+    void run(int index) override;
+    T *results ;
+    size_t *lengths ;
+    const T *data;
+};
+
+
+
+#endif //REDUX_VECTOR_THREAD_STRIDE_HPP
