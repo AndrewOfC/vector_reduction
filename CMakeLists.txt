@@ -72,9 +72,15 @@ else ()
 endif ()
 MESSAGE(STATUS "CMAKE_CXX_FLAGS:${CMAKE_CXX_FLAGS}")
 
+execute_process(
+        COMMAND git rev-parse --short HEAD
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        OUTPUT_VARIABLE GIT_COMMIT_HASH
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+)
 file(GENERATE
         OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/build_flags.hpp"
-        CONTENT "#pragma once\n\ninline constexpr const char* kCompilerFlags = \"${CMAKE_CXX_FLAGS}\";\n"
+        CONTENT "#pragma once\n\ninline constexpr const char* kCompilerFlags = \"${CMAKE_CXX_FLAGS}\";\n#pragma once\n\ninline constexpr const char* kGitCommitHash = \"${GIT_COMMIT_HASH}\";\n"
 )
 
 add_subdirectory(lib)
