@@ -33,7 +33,7 @@ using vector_t = stdx::native_simd<T> ;
 
 
 template<typename T>
-inline static vector_t<T> reduce(vector_t<T> a, T *srcB) // terminal case for recursion
+inline static vector_t<T> reduce(vector_t<T> a, const T *srcB) // terminal case for recursion
 {
     vector_t<T> b ;
     b.copy_from(srcB, stdx::vector_aligned);
@@ -47,7 +47,7 @@ inline static auto reduce(auto a, auto srcB, auto... args) // consume argument a
 
 
 template<typename T>
-T va_reduce_simd(T *src, size_t len, T initial)
+T va_reduce_simd(const T *src, size_t len, T initial)
 {
     const auto sz = vector_t<T>::size() ;
     vector_t<T> vinitial ;
@@ -116,7 +116,7 @@ T va_reduce_simd(T *src, size_t len, T initial)
 }
 
 
-template double va_reduce_simd<double>(double *, size_t, double) ;
-template float va_reduce_simd<float>(float *, size_t, float) ;
-template int32_t va_reduce_simd<int32_t>(int32_t *, size_t, int32_t) ;
-template int64_t va_reduce_simd<int64_t>(int64_t *, size_t, int64_t) ;
+template double va_reduce_simd<double>(const double *, size_t, double) ;
+template float va_reduce_simd<float>(const float *, size_t, float) ;
+template int32_t va_reduce_simd<int32_t>(const int32_t *, size_t, int32_t) ;
+template int64_t va_reduce_simd<int64_t>(const int64_t *, size_t, int64_t) ;

@@ -41,10 +41,11 @@
 struct BenchmarkRecord {
     BenchmarkRecord() = default;
     BenchmarkRecord(const BenchmarkRecord& record) = default ;
-
+    BenchmarkRecord(BenchmarkRecord&& record) = default ;
     std::string type_name ;
     size_t sample_count ;
     size_t iterations;
+    int thread_count ;
 
     double std_reduce_speedup ;
     double std_execution_par_speedup ;
@@ -64,6 +65,7 @@ struct BenchmarkResults {
     std::string cpu_info ;
     std::string compiler_options ;
     double time ;
+    std::string uuid ;
     std::string datetime ;
     std::string cpu_name ;
     std::string machine ;
@@ -71,7 +73,7 @@ struct BenchmarkResults {
     bool adhoc = true ;
 };
 
-int save_benchmark_results(BenchmarkResults& results, const std::string& filename) ;
+int save_benchmark_results(const BenchmarkResults& results, const std::string& filename) ;
 
 
 std::string getCpuNameFromProc();

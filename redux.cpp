@@ -34,6 +34,9 @@
 #include <boost/program_options.hpp>
 #include <boost/timer/timer.hpp>
 #include <boost/json.hpp>
+#include <boost/uuid/uuid.hpp>
+#include <boost/uuid/uuid_generators.hpp>
+#include <boost/uuid/uuid_io.hpp>
 
 #include "vector_reduce.h"
 
@@ -51,7 +54,7 @@ int main(int argc, char *argv[])
     bool doDouble=false, doFloat=false, doInt32=false, doInt64=false;
     double runTime = 0.0;
     size_t step = 100 ;
-    size_t upper = 10000 ;
+    size_t upper = 0 ;
     bool experiment = false ;
     int thread_count = 4;
     std::string cpu_name = getCpuNameFromProc(), machine_name = "", json_filename = "tmp.json" ;
@@ -114,8 +117,17 @@ int main(int argc, char *argv[])
         return 1;
     }
     count += count256 * 256 ;
-    const vector sample_counts2 = { count };
-    const vector<size_t>& sample_counts = count == 0 ? Sample_counts : sample_counts2;
+    vector sample_counts2 = { count };
+    vector<size_t>& sample_counts = count == 0 ? Sample_counts : sample_counts2;
+
+    if ( step > 0 && upper > 0 ) // TODO improve this
+    {
+        cout << "Generating sample counts from " << step << " to " << upper << endl ;
+        vector<size_t> generated_counts ;
+        for ( size_t i = step ; i <= upper ; i += step )
+            generated_counts.push_back(i) ;
+        sample_counts = generated_counts ;
+    }
 
     if (experiment)
     {
@@ -124,9 +136,14 @@ int main(int argc, char *argv[])
     }
 
     BenchmarkResults results;
+
+    boost::uuids::random_generator gen;
+    string uuid = boost::uuids::to_string(gen());
+
     results.time = runTime;
     results.cpu_name = cpu_name;
     results.machine = machine_name ;
+    results.uuid = uuid ;
     const std::time_t now = std::time(nullptr);
     const std::tm* utc = std::gmtime(&now);
     char datetime[21];
@@ -161,7 +178,7 @@ int main(int argc, char *argv[])
         {
             BenchmarkRun<int64_t>(sample_count, iterations, runTime, record, thread_count, simple);
         }
-        results.records.push_back(record);
+        results.records.push_back(std::move(record));
     } // for
     save_benchmark_results(results, json_filename) ;
     return 0;

@@ -38,7 +38,7 @@ inline static auto reduce(auto a, auto b, auto... args) // consume two arguments
 
 
 template<typename T>
-T va_reduce(T *src, size_t len, T initial)
+T va_reduce(const T *src, size_t len, T initial)
 {
     while( len >= 16 ) {
         initial += reduce(src[0], src[1], src[2], src[3], src[4], src[5], src[6], src[7], src[8], src[9], src[10], src[11], src[12], src[13], src[14], src[15]) ;
@@ -68,7 +68,7 @@ T va_reduce(T *src, size_t len, T initial)
 }
 
 
-template double va_reduce<double>(double *, size_t, double) ;
-template float va_reduce<float>(float *, size_t, float) ;
-template int32_t va_reduce<int32_t>(int32_t *, size_t, int32_t) ;
-template int64_t va_reduce<int64_t>(int64_t *, size_t, int64_t) ;
+template double va_reduce<double>(const double *, size_t, double) ;
+template float va_reduce<float>(const float *, size_t, float) ;
+template int32_t va_reduce<int32_t>(const int32_t *, size_t, int32_t) ;
+template int64_t va_reduce<int64_t>(const int64_t *, size_t, int64_t) ;

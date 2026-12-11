@@ -12,7 +12,7 @@ for double precision floating point data with Xeon processors.
 
 ## One Example:
 
-![c8i-double.png](imgs/c8i-double.png)
+![c8i-double.png](imgs/i9-11950H-2.png)
 
 | Implementation   | Description |
 |---|---|
@@ -139,24 +139,24 @@ The same dataset is used with [std::reduce](https://en.cppreference.com/cpp/algo
 better than the simple loop, with various architectures, the
 SIMD versions perform 3-7x better than std::reduce.
 
-With Double precision floating point (64-bit)
+With Double precision floating point (64-bit) and enabling --ffast-math, we can see the following performance improvements:
 
 | Platform                       | Approx Speedup vs simple loop |
 |--------------------------------|:-----------------------------:|
-| std::reduce                    |              4x               |
+| std::reduce                    |              2x               |
 | Apple M4                       |              13x              |
-| Intel Xeon(R) 6975P-C(EC2 c8i) |              20x              |
-| i9-11950Hi9-11950H             |              24x              |
-| AMD EPYC9R45                   |              27x              |
+| Intel Xeon(R) 6975P-C(EC2 c8i) |              5x              |
+| i9-11950Hi9-11950H             |              6x              |
+| AMD EPYC9R45                   |              6x              |
 | AWS Graviton2(EC2 t4g)         |              5x               |
 | Raspbery Pi 5b                 |              5x               |
 
 The performance of the M4 was something of a surprise.
 The NEON vector registers only hold 2 double, where as
-the AVX2 vector registers hold 8 doubles.
+the AVX2 vector registers hold 4 doubles.
 
 ![apple-m4-double.png](imgs/apple-m4-double.png)
-![t4g-double.png](imgs/t4g-double.png)
+![c7g-2xlarge-2.png](imgs/c7g.2xlarge-2.png)
 ![rpi5b-double.png](imgs/rpi5b-double.png)
 ![i9-11950H.png](imgs/i9-11950H.png)
 ![EPYC9R45.png](imgs/EPYC9R45.png)

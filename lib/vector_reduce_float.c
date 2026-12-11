@@ -284,3 +284,4 @@ float vector_reduce_float(const float *src, size_t len, float initial /* = 0 */)
 #error "Unsupported CPU or no vectorization defined"
 #endif
 }
+

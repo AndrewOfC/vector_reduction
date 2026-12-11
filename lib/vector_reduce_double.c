@@ -284,3 +284,4 @@ double vector_reduce_double(const double *src, size_t len, double initial /* = 0
 #error "Unsupported CPU or no vectorization defined"
 #endif
 }
+

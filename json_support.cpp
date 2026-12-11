@@ -38,6 +38,7 @@ void tag_invoke(boost::json::value_from_tag, boost::json::value& jv, const Bench
         {"type_name", record.type_name},
         {"sample_count", record.sample_count},
         {"iterations", record.iterations},
+        {"thread_count", record.thread_count},
         {"std_reduce_speedup", record.std_reduce_speedup},
         {"std_execution_par_speedup", record.std_execution_par_speedup},
         {"intrinsic_speedup", record.intrinsic_speedup},
@@ -46,7 +47,8 @@ void tag_invoke(boost::json::value_from_tag, boost::json::value& jv, const Bench
         {"std_vararg_speedup", record.std_vararg_speedup},
         {"std_vararg_speedup_simd", record.std_vararg_speedup_simd},
         {"sve_speedup", record.sve_speedup},
-        {"cpu_speedup", record.cpu_speedup}
+        {"cpu_speedup", record.cpu_speedup},
+        {"threaded_speedup", record.threaded_speedup}
     };
 }
 
@@ -92,6 +94,7 @@ void tag_invoke(boost::json::value_from_tag, boost::json::value& jv, const Bench
     jv = {
         {"simd_size", std::experimental::native_simd<double>::size()},
         {"cpu_name", results.cpu_name},
+        {"uuid", results.uuid},
         {"compiler_options", kCompilerFlags},
         {"cpu_info", get_cpu_info()},
         {"machine", results.machine},
@@ -103,7 +106,7 @@ void tag_invoke(boost::json::value_from_tag, boost::json::value& jv, const Bench
 }
 
 
-int save_benchmark_results(BenchmarkResults& results, const string& filename)
+int save_benchmark_results(const BenchmarkResults& results, const string& filename)
 {
     boost::json::value json = boost::json::value_from(results) ;
 

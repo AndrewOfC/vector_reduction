@@ -63,7 +63,7 @@ inline static auto reduce(auto a, auto b, auto... args) // consume two arguments
 
 
 template<typename T>
-T va_reduce(T *src, size_t len, T initial)
+T va_reduce(const T *src, size_t len, T initial)
 {
     {%- for n in steps[:-1] %}
     while( len >= {{ n }} ) {
@@ -80,5 +80,5 @@ T va_reduce(T *src, size_t len, T initial)
 }
 
 {%for type in ["double", "float", "int32_t", "int64_t"]%}
-template {{type}} va_reduce<{{type}}>({{type}} *, size_t, {{type}}) ;
+template {{type}} va_reduce<{{type}}>(const {{type}} *, size_t, {{type}}) ;
 {%-endfor%}

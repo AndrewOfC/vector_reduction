@@ -58,7 +58,7 @@ using vector_t = stdx::native_simd<T> ;
 
 
 template<typename T>
-inline static vector_t<T> reduce(vector_t<T> a, T *srcB) // terminal case for recursion
+inline static vector_t<T> reduce(vector_t<T> a, const T *srcB) // terminal case for recursion
 {
     vector_t<T> b ;
     b.copy_from(srcB, stdx::vector_aligned);
@@ -72,7 +72,7 @@ inline static auto reduce(auto a, auto srcB, auto... args) // consume argument a
 
 
 template<typename T>
-T va_reduce_simd(T *src, size_t len, T initial)
+T va_reduce_simd(const T *src, size_t len, T initial)
 {
     const auto sz = vector_t<T>::size() ;
     vector_t<T> vinitial ;
@@ -104,5 +104,5 @@ T va_reduce_simd(T *src, size_t len, T initial)
 }
 
 {%for type in ["double", "float", "int32_t", "int64_t"]%}
-template {{type}} va_reduce_simd<{{type}}>({{type}} *, size_t, {{type}}) ;
+template {{type}} va_reduce_simd<{{type}}>(const {{type}} *, size_t, {{type}}) ;
 {%-endfor%}

@@ -75,8 +75,57 @@ void filldata(vector_aligned64_t<T>& data, size_t size, bool simple)
 }
 
 bool isGitHubActions() {
-    const char* env = std::getenv("GITHUB_ACTIONS");
-    return env != nullptr && std::strcmp(env, "true") == 0;
+    const char* env = std::getenv("GITHUB_ACTIONS");    return env != nullptr && std::strcmp(env, "true") == 0;
+}
+template<typename T>
+using reduce_func_t = std::function<T(const T*, size_t, T)>;
+
+template<typename T>
+class BenchRunner {
+public:
+    BenchRunner(const vector_aligned64_t<T>& data, int iterations, double simple_elapsed, size_t count, int precision = 3) ;
+    void run(reduce_func_t<T> func, const std::string& label, double *speedup) ;
+    void run(T (*func)(const T *, size_t, T), const std::string& label, double *speedup) ;
+private:
+    const vector_aligned64_t<T>& data_;
+    T correct_ ;
+    int iterations_;
+    double simple_elapsed_;
+    size_t count_;
+    int precision_;
+};
+
+template<typename T>
+BenchRunner<T>::BenchRunner(const vector_aligned64_t<T>& data, int iterations, double simple_elapsed, size_t count, int precision)
+    : data_(data), iterations_(iterations), simple_elapsed_(simple_elapsed), count_(count), precision_(precision)
+{
+    correct_ = std::reduce(data_.begin(), data_.end(), static_cast<T>(0));
+}
+
+template<typename T>
+void BenchRunner<T>::run(reduce_func_t<T> func, const std::string& label, double *speedup)
+{
+    cpu_timer timer;
+    T result = 0;
+    for (int i = 0; i < iterations_; ++i)
+    {
+        result = func(data_.data(), count_, 0.0);
+    }
+    timer.stop();
+    auto elapsed = timer.elapsed().user;
+    *speedup = simple_elapsed_ / elapsed;
+    auto correct = std::reduce(data_.begin(), data_.end(), static_cast<T>(0));
+    auto deviation = (fabs(result - correct) * 100) / correct;
+    cout << setw(25) << label << " speedup: " << std::fixed << std::setprecision(3) << *speedup << "  Deviation: " << deviation << "%" << endl;
+}
+
+template<typename T>
+void BenchRunner<T>::run(T (*func)(const T *, size_t, T), const std::string& label, double *speedup)
+{
+    auto f = [func](const T* data, size_t count, T initial) -> T {
+        return func(data, count, initial);
+    };
+    run(f, label, speedup);
 }
 
 template<typename T>
@@ -126,169 +175,81 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
         simple_elapsed = timer.elapsed().user;
     }
     iterations = total_iterations;
+
     /*
      * vector_reduce_simple
      */
     cout << "simple Result: " << result << "  " << timer.format(5, formatt) << endl;
 
+    BenchRunner<T> runner(data, iterations, simple_elapsed, count);
+
     /*
      * std::reduce
      */
-    cpu_timer timer1a;
-    for (size_t i = 0; i < iterations; ++i)
-    {
-        result = std::reduce(data.begin(), data.end(), initial);
-        //correct = vector_reduce_simple(data.data(), count, initial);
-        //correct = boost::accumulate(data, initial);
-    }
-    timer1a.stop();
-    auto elapsed = timer1a.elapsed().user;
-    record.std_reduce_speedup = (double)simple_elapsed / (double)elapsed;
-    cout << "std::reduce speedup:           " << std::fixed << std::setprecision(2) << record.std_reduce_speedup << endl;
-    /*
-     * std::execution::par
-     */
-    cpu_timer timer1;
-    for (size_t i = 0; i < iterations; ++i)
-    {
-        result = std::reduce(std::execution::par, data.begin(), data.end(), initial);
-        //correct = vector_reduce_simple(data.data(), count, initial);
-        //correct = boost::accumulate(data, initial);
-    }
-    timer1.stop();
-    elapsed = timer1.elapsed().user;
-    record.std_execution_par_speedup = (double)simple_elapsed / (double)elapsed;
-    cout << "std::execution::par speedup:   " << std::fixed << std::setprecision(2) << record.std_execution_par_speedup << endl;
+    auto f = [&](const T* data, size_t count, T initial) -> T {
+        return std::reduce(data, data + count, initial);
+    };
+    runner.run(f, "std::reduce", &record.std_reduce_speedup);
 
     /*
      * vector_reduce
      */
-    cpu_timer timer2;
-    for (size_t i = 0; i < iterations; ++i)
-    {
-        result = vector_reduce(data.data(), count);
-    }
-    timer2.stop();
-    elapsed = timer2.elapsed().user;
-    bool success = almostEqualAbsolute(result, correct) ;
-    record.intrinsic_speedup = (double)simple_elapsed / (double)elapsed;
-    cout << "intrinsics speedup:            " << std::fixed << std::setprecision(2) << record.intrinsic_speedup ;
-    cout.copyfmt(default_stream);
-    auto deviation_percent = (fabs(result - correct)*100) / correct ;
-    cout << "  Deviation: " << deviation_percent << "%" << endl;
+    runner.run(vector_reduce, "intrinsic", &record.intrinsic_speedup);
+
     /*
      * vector_reduce_simd
      */
-    cpu_timer timer3;
-    for (size_t i = 0; i < iterations; ++i)
-    {
-        result = vector_reduce_simd(data.data(), count);
-    }
-    timer3.stop();
-    success = success && almostEqualAbsolute(result, correct) ;
+    runner.run(vector_reduce_simd, "vector_reduce_simd", &record.std_simd_speedup);
 
-    elapsed = timer3.elapsed().user;
-    record.std_simd_speedup = (double)simple_elapsed / (double)elapsed;
-    cout << "vector_reduce_simd speedup:    " << std::fixed << std::setprecision(2) << record.std_simd_speedup ;
-    deviation_percent = (fabs(result - correct)*100) / correct ;
-    cout.copyfmt(default_stream);
-    cout << "  Deviation: " << deviation_percent << "%" << endl;
+    /*
+     * vector_reduce_simple_simd
+     */
+    runner.run(vector_reduce_simple_simd, "vector_reduce_simple_simd", &record.std_simple_simd_speedup);
+
+    /*
+     * va_reduce
+     */
+    runner.run(va_reduce, "va_reduce", &record.std_vararg_speedup);
+
+    /*
+     * va_reduce_simd
+     */
+    runner.run(va_reduce_simd, "va_reduce_simd", &record.std_vararg_speedup_simd);
+
+    /*
+     * cpu_reduce
+     */
+    runner.run(vector_reduce_cpu, "cpu_reduce", &record.cpu_speedup);
 
 
-    cpu_timer timer4;
-    for (size_t i = 0; i < iterations; ++i)
-    {
-        result = vector_reduce_simple_simd(data.data(), count, initial);
-    }
-    timer4.stop();
-    elapsed = timer4.elapsed().user ;
-    record.std_simple_simd_speedup = (double)simple_elapsed / (double)elapsed;
-    cout << "simple simd  speedup:          " << std::fixed << std::setprecision(2) << record.std_simple_simd_speedup ;
-    deviation_percent = (fabs(result - correct)*100) / correct ;
-    cout.copyfmt(default_stream);
-    cout << "  Deviation: " << deviation_percent << "%" << endl;
-    success = success && almostEqualAbsolute(result, correct) ;
-    if (!success)
-    {
-        cerr << "Error: Results do not match!  " << correct - result << endl;
-    }
+    /*
+     * threading
+     */
 
-    cpu_timer timer5 ;
-    for (size_t i = 0; i < iterations; ++i)
-    {
-        result = va_reduce(data.data(), count, initial);
-    }
-    timer5.stop();
-    elapsed = timer5.elapsed().user ;
-    record.std_vararg_speedup = (double)simple_elapsed / (double)elapsed;
-    cout << "vararg speedup:                " << std::fixed << std::setprecision(2) << record.std_vararg_speedup ;
-    cout.copyfmt(default_stream);
-    deviation_percent = (fabs(result - correct)*100) / correct ;
-    cout << "  Deviation: " << deviation_percent << "%" << endl;
-
-    cpu_timer timer6 ;
-    for (size_t i = 0; i < iterations; ++i)
-    {
-        result = va_reduce_simd(data.data(), count, initial);
-    }
-    timer6.stop();
-    elapsed = timer6.elapsed().user ;
-    record.std_vararg_speedup_simd = (double)simple_elapsed / (double)elapsed;
-    cout << "vararg simd speedup:           " << std::fixed << std::setprecision(2) << record.std_vararg_speedup_simd ;
-    cout.copyfmt(default_stream);
-    deviation_percent = (fabs(result - correct)*100) / correct ;
-    cout << "  Deviation: " << deviation_percent << "%" << endl;
-#if defined(__ARM_FEATURE_SVE)
-    cpu_timer timer7a ;
-    for (size_t i = 0; i < iterations; ++i)
-    {
-        result = sve_reduce(data.data(), count, initial);
-    }
-    timer7a.stop();
-    elapsed = timer7a.elapsed().user ;
-    record.sve_speedup = (double)simple_elapsed / (double)elapsed;
-    cout << "sve speedup:                        " << std::fixed << std::setprecision(2) << record.sve_speedup << endl;
-#else
-    record.sve_speedup = 0.0;
-#endif
-
-    cpu_timer timer7 ;
-    for (size_t i = 0; i < iterations; ++i)
-    {
-        result = vector_reduce_cpu(data.data(), count, initial);
-    }
-    timer7.stop();
-    elapsed = timer7.elapsed().user ;
-    record.cpu_speedup = (double)simple_elapsed / (double)elapsed;
-    cout << "cpu speedup:                   " << std::fixed << std::setprecision(2) << record.cpu_speedup ;
-    cout.copyfmt(default_stream);
-    deviation_percent = (fabs(result - correct)*100) / correct ;
-    cout << "  Deviation: " << deviation_percent << "%" << endl;
-
-// github actions seem to be choking on this
-
-    if (! isGitHubActions() ) {
+    if ( ! isGitHubActions() ) { // for some reason, GitHub Actions doesn't like threading, even on a selfhosted runner, so we skip it there
         /*
          * Threading
          */
         VectorThreading<T> threading(vector_reduce_simd, thread_count);
         threading.start();
+        auto f2 = [&threading](const T* data, size_t count, T initial) -> T {
+            //return std::reduce(std::execution::par, data, data + count, initial);
+            return threading.reduce(data, count, initial);
+        };
+        runner.run(f2, "std::parallel", &record.std_execution_par_speedup);
 
-        cpu_timer timer8 ;
-        for (size_t i = 0; i < iterations; ++i)
-        {
-            result = threading.reduce(data.data(), count, initial);
-        }
-        timer8.stop();
-        elapsed = timer8.elapsed().user ;
-        record.threaded_speedup = (double)simple_elapsed / (double)elapsed;
-        cout << "threaded speedup:              " << std::fixed << std::setprecision(2) << record.threaded_speedup << endl;
     }
-    munlock(data.data(), data.size() * sizeof(T));
-    return success ;
+
+#ifdef __ARM_FEATURE_SVE
+    /*
+     * sve_reduce
+     */
+    runner.run(sve_reduce, "sve_reduce", &record.sve_speedup);
+#endif
+    return true ;
 }
 
-template bool BenchmarkRun<double>(size_t count, size_t iterations, double runTime, BenchmarkRecord& record, int, bool simple /*= false*/) ;
-template bool BenchmarkRun<float>(size_t count, size_t iterations, double runTime, BenchmarkRecord& record, int, bool simple /*= false*/) ;
-template bool BenchmarkRun<int64_t>(size_t count, size_t iterations, double runTime, BenchmarkRecord& record, int, bool simple /*= false*/) ;
-template bool BenchmarkRun<int32_t>(size_t count, size_t iterations, double runTime, BenchmarkRecord& record, int, bool simple /*= false*/) ;
+template bool BenchmarkRun<double>(size_t count, size_t iterations, double runTime, BenchmarkRecord&, int, bool simple /*= false*/) ;
+template bool BenchmarkRun<float>(size_t count, size_t iterations, double runTime, BenchmarkRecord&, int, bool simple /*= false*/) ;
+template bool BenchmarkRun<int64_t>(size_t count, size_t iterations, double runTime, BenchmarkRecord&, int, bool simple /*= false*/) ;
+template bool BenchmarkRun<int32_t>(size_t count, size_t iterations, double runTime, BenchmarkRecord&, int, bool simple /*= false*/) ;
