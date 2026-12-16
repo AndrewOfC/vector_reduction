@@ -8,13 +8,15 @@
 #include "vectorthreading.hpp"
 
 template<typename T>
-class VectorThreadStride : public VectorThreading<T> {
+class VectorThreadStride : public threadcore {
 public:
-    explicit VectorThreadStride(typename VectorThreading<T>::ReductionFunction reduction, int num_threads=-1) : VectorThreading<T>(reduction, num_threads) {}
-    T reduce(const T* data, size_t len, T initial = 0) override;
+    explicit VectorThreadStride(int num_threads=-1) ;
+    ~VectorThreadStride() override ;
+    T reduce(const T* data, size_t len, T initial = 0) ;
 private:
     void run(int index) override;
-    size_t lengths_per_thread = 0;
+    size_t lengths_per_thread = 0 ;
+    T *results ;
     const T *data;
 };
 

@@ -19,7 +19,7 @@ public:
     explicit VectorThreading(ReductionFunction reduction, int num_threads=-1) ;
     virtual ~VectorThreading() ;
 
-    virtual T reduce(const T*, size_t len, T initial = 0) ;
+    T reduce(const T*, size_t len, T initial = 0) ;
 
 private:
     void run(int index) override;

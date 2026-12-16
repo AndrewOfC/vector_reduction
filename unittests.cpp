@@ -34,6 +34,9 @@
 
 #include "vector_reduce.h"
 #include <vectorthreading.hpp>
+#include <boost/iterator/is_iterator.hpp>
+
+#include "vector_thread_stride.hpp"
 
 template<typename ty>
 using vector_aligned64_t = std::vector<ty, boost::alignment::aligned_allocator<ty, 64>>;
@@ -136,6 +139,17 @@ TEST(Threading, Double)
         auto check = threading.reduce(data.data(), data.size(), static_cast<double>(0));
         EXPECT_EQ(correct, check) << "VectorThreading failed";
     }
+}
 
+TEST(StrideThreading, Double)
+{
+    vector_aligned64_t<double> data ;
+    CreateTrivialData(data, 40960);
+    auto correct = std::reduce(data.begin(), data.end(), static_cast<double>(0));
+    VectorThreadStride<double> threading;
+
+    threading.start();
+    auto check = threading.reduce(data.data(), data.size(), static_cast<double>(0));
+    EXPECT_EQ(correct, check) << "VectorStrideThreading failed";
 
 }

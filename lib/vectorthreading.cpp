@@ -48,7 +48,7 @@ T VectorThreading<T>::reduce(const T* data, size_t len, T initial)
 {
     int i ;
     {
-        std::unique_lock<std::mutex> lock = get_lock();
+        auto lock = get_lock();
 
         size_t chunk_size = (len+num_threads) / num_threads;
         chunk_size += 64 - (chunk_size % 64) ; // round up to 64 bytes
