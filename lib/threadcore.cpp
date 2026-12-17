@@ -4,6 +4,10 @@
 
 #include "threadcore.hpp"
 
+#ifndef NDEBUG
+#include <iostream>
+#endif
+
 #include <cassert>
 
 threadcore::threadcore(int num_threads_)
@@ -20,7 +24,13 @@ threadcore::~threadcore()
 
 void threadcore::start()
 {
-    delete [] threads ;
+    if ( threads != nullptr )
+    {
+#ifndef NDEBUG
+        std::cerr << __PRETTY_FUNCTION__ << " Threads already started" << std::endl;
+#endif
+        return ;
+    }
     threads = new std::thread[num_threads];
     {
         auto lock = get_lock();
@@ -36,7 +46,7 @@ void threadcore::start()
 
 void threadcore::stop()
 {
-    std::unique_lock<std::mutex> lock(busy_mutex);
+    lock_t lock(busy_mutex);
     stop_ = true;
     assert(busies == 0) ;
     busies = num_threads ;
@@ -51,9 +61,9 @@ void threadcore::stop()
 
 bool threadcore::wait_for_work(work_test_t wait_condition)
 {
-    std::unique_lock<std::mutex> lock(busy_mutex);
+    lock_t lock(busy_mutex);
     busies -= 1 ;
-    ready_cv.notify_one();
+    ready_cv.notify_one(); //TODO test for zero busies here to avoid spurious wake ups
     while ( wait_condition()  ) {
         busy_cv.wait(lock);
         if ( stop_ ) {

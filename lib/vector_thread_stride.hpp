@@ -15,8 +15,8 @@ public:
     T reduce(const T* data, size_t len, T initial = 0) ;
 private:
     void run(int index) override;
-    size_t lengths_per_thread = 0 ;
     T *results ;
+    size_t *lengths ;
     const T *data;
 };
 

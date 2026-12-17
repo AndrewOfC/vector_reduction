@@ -29,7 +29,7 @@ RUN apt-get install -y build-essential git sudo file cmake python3-jinja2 \
 
 
 RUN  deluser ubuntu
-ARG USER
+ARG USER=andrew
 RUN  useradd ${USER} -u 1000 -G sudo
 RUN  echo ${USER}:password | chpasswd
 RUN  echo "${USER} ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/${USER}
