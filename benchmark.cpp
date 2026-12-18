@@ -41,6 +41,7 @@
 #include "redux.hpp"
 #include "vectorthreading.hpp"
 #include "vector_reduce.h"
+#include "vector_thread_stride.hpp"
 
 
 using namespace std;
@@ -129,7 +130,7 @@ void BenchRunner<T>::run(T (*func)(const T *, size_t, T), const std::string& lab
 }
 
 template<typename T>
-bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkRecord& record, int thread_count, bool simple /*= false*/)
+bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkRecord& record, int thread_count, bool threads_only /*=false*/, bool simple /*= false*/)
 {
     ostringstream default_stream ;
     vector_aligned64_t<T> data ;
@@ -176,51 +177,53 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
     }
     iterations = total_iterations;
 
-    /*
-     * vector_reduce_simple
-     */
-    cout << "simple Result: " << result << "  " << timer.format(5, formatt) << endl;
-
     BenchRunner<T> runner(data, iterations, simple_elapsed, count);
+    if ( ! threads_only )
+    {
+        /*
+         * vector_reduce_simple
+         */
+        cout << "simple Result: " << result << "  " << timer.format(5, formatt) << endl;
 
-    /*
-     * std::reduce
-     */
-    auto f = [&](const T* data, size_t count, T initial) -> T {
-        return std::reduce(data, data + count, initial);
-    };
-    runner.run(f, "std::reduce", &record.std_reduce_speedup);
 
-    /*
-     * vector_reduce
-     */
-    runner.run(vector_reduce, "intrinsic", &record.intrinsic_speedup);
+        /*
+         * std::reduce
+         */
+        auto f = [&](const T* data, size_t count, T initial) -> T {
+            return std::reduce(data, data + count, initial);
+        };
+        runner.run(f, "std::reduce", &record.std_reduce_speedup);
 
-    /*
-     * vector_reduce_simd
-     */
-    runner.run(vector_reduce_simd, "vector_reduce_simd", &record.std_simd_speedup);
+        /*
+         * vector_reduce
+         */
+        runner.run(vector_reduce, "intrinsic", &record.intrinsic_speedup);
 
-    /*
-     * vector_reduce_simple_simd
-     */
-    runner.run(vector_reduce_simple_simd, "vector_reduce_simple_simd", &record.std_simple_simd_speedup);
+        /*
+         * vector_reduce_simd
+         */
+        runner.run(vector_reduce_simd, "vector_reduce_simd", &record.std_simd_speedup);
 
-    /*
-     * va_reduce
-     */
-    runner.run(va_reduce, "va_reduce", &record.std_vararg_speedup);
+        /*
+         * vector_reduce_simple_simd
+         */
+        runner.run(vector_reduce_simple_simd, "vector_reduce_simple_simd", &record.std_simple_simd_speedup);
 
-    /*
-     * va_reduce_simd
-     */
-    runner.run(va_reduce_simd, "va_reduce_simd", &record.std_vararg_speedup_simd);
+        /*
+         * va_reduce
+         */
+        runner.run(va_reduce, "va_reduce", &record.std_vararg_speedup);
 
-    /*
-     * cpu_reduce
-     */
-    runner.run(vector_reduce_cpu, "cpu_reduce", &record.cpu_speedup);
+        /*
+         * va_reduce_simd
+         */
+        runner.run(va_reduce_simd, "va_reduce_simd", &record.std_vararg_speedup_simd);
 
+        /*
+         * cpu_reduce
+         */
+        runner.run(vector_reduce_cpu, "cpu_reduce", &record.cpu_speedup);
+    } // !threads_only
 
     /*
      * threading
@@ -236,8 +239,17 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
             //return std::reduce(std::execution::par, data, data + count, initial);
             return threading.reduce(data, count, initial);
         };
-        runner.run(f2, "std::parallel", &record.std_execution_par_speedup);
+        runner.run(f2, "threading", &record.threaded_speedup);
 
+        /*
+         * Threads with stride
+         */
+        VectorThreadStride<T> threading2 ;
+        threading2.start();
+        auto f3 = [&threading2](const T* data, size_t count, T initial) -> T {
+           return threading2.reduce(data, count, initial);
+        } ;
+        runner.run(f3, "strided threading", &record.thread_stride_speedup);
     }
 
 #ifdef __ARM_FEATURE_SVE
@@ -249,7 +261,7 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
     return true ;
 }
 
-template bool BenchmarkRun<double>(size_t count, size_t iterations, double runTime, BenchmarkRecord&, int, bool simple /*= false*/) ;
-template bool BenchmarkRun<float>(size_t count, size_t iterations, double runTime, BenchmarkRecord&, int, bool simple /*= false*/) ;
-template bool BenchmarkRun<int64_t>(size_t count, size_t iterations, double runTime, BenchmarkRecord&, int, bool simple /*= false*/) ;
-template bool BenchmarkRun<int32_t>(size_t count, size_t iterations, double runTime, BenchmarkRecord&, int, bool simple /*= false*/) ;
+template bool BenchmarkRun<double>(size_t count, size_t iterations, double runTime, BenchmarkRecord&, int, bool, bool simple /*= false*/) ;
+template bool BenchmarkRun<float>(size_t count, size_t iterations, double runTime, BenchmarkRecord&, int, bool, bool simple /*= false*/) ;
+template bool BenchmarkRun<int64_t>(size_t count, size_t iterations, double runTime, BenchmarkRecord&, int, bool, bool simple /*= false*/) ;
+template bool BenchmarkRun<int32_t>(size_t count, size_t iterations, double runTime, BenchmarkRecord&, int, bool, bool simple /*= false*/) ;
