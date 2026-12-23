@@ -67,14 +67,23 @@ elseif( IS_SVE2 )
     set(CMAKE_C_FLAGS "${CMAKE_CXX_FLAGS} ${SVE2_FLAGS}")
 elseif (IS_NEON)
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
+elseif( CROSS_AMD64 )
+    string(REPLACE "native" "x86-64-v4" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${AVX_FLAGS}")
+    string(REPLACE "native" "x86-64-v4" CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${AVX_FLAGS}")
 else ()
     message(FATAL_ERROR "unsupported architecture (platforms available AVX-512, NEON")
 endif ()
 MESSAGE(STATUS "CMAKE_CXX_FLAGS:${CMAKE_CXX_FLAGS}")
 
+execute_process(
+        COMMAND git rev-parse --short HEAD
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        OUTPUT_VARIABLE GIT_COMMIT_HASH
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+)
 file(GENERATE
         OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/build_flags.hpp"
-        CONTENT "#pragma once\n\ninline constexpr const char* kCompilerFlags = \"${CMAKE_CXX_FLAGS}\";\n"
+        CONTENT "#pragma once\n\ninline constexpr const char* kCompilerFlags = \"${CMAKE_CXX_FLAGS}\";\n#pragma once\n\ninline constexpr const char* kGitCommitHash = \"${GIT_COMMIT_HASH}\";\n"
 )
 
 add_subdirectory(lib)

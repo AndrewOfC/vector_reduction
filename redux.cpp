@@ -77,8 +77,8 @@ int main(int argc, char *argv[])
             ("int64", "run int64_t")
         ("machine-name,m", po::value<std::string>(&machine_name)->default_value("unknown"), "machine name for json output")
         ("simple", "run simple data set (0,1,2,3...)")
-        ("thread-count", po::value<int>(&thread_count)->default_value(4), "number of threads to use for threaded reduction");
-
+        ("thread-count", po::value<int>(&thread_count)->default_value(4), "number of threads to use for threaded reduction")
+        ("threads-only", "Run thread benchmarks only");
         po::variables_map vm;
         po::store(po::parse_command_line(argc, argv, desc), vm);
         po::notify(vm);

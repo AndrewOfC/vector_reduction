@@ -34,6 +34,9 @@
 
 #include "vector_reduce.h"
 #include <vectorthreading.hpp>
+#include <boost/iterator/is_iterator.hpp>
+
+#include "vector_thread_stride.hpp"
 
 template<typename ty>
 using vector_aligned64_t = std::vector<ty, boost::alignment::aligned_allocator<ty, 64>>;
@@ -75,12 +78,19 @@ void TrivalTestInner(size_t n) {
     check = va_reduce_simd(data.data(), data.size(), static_cast<T>(0));
     EXPECT_EQ(correct, check) << "va_reduce_simd() failed" ;
 
+    check = vector_reduce_cpu(data.data(), data.size(), static_cast<T>(0));
+    EXPECT_EQ(correct, check) << "vector_reduce_cpu() failed";
+
     VectorThreading<T> threading(vector_reduce);
     threading.start();
     check = threading.reduce(data.data(), data.size(), static_cast<T>(0));
     EXPECT_EQ(correct, check) << "VectorThreading failed " << data.size() ;
-    check = vector_reduce_cpu(data.data(), data.size(), static_cast<T>(0));
-    EXPECT_EQ(correct, check) << "vector_reduce_cpu() failed";
+
+    VectorThreadStride<T> threading2;
+    threading2.start();
+    check = threading2.reduce(data.data(), data.size(), static_cast<T>(0));
+    EXPECT_EQ(correct, check) << "VectorThreadStride failed " << data.size() ;
+
 
 #if defined(__ARM_FEATURE_SVE)
     check = sve_reduce(data.data(), data.size(), static_cast<T>(0));
@@ -136,6 +146,17 @@ TEST(Threading, Double)
         auto check = threading.reduce(data.data(), data.size(), static_cast<double>(0));
         EXPECT_EQ(correct, check) << "VectorThreading failed";
     }
+}
 
+TEST(StrideThreading, Double)
+{
+    vector_aligned64_t<double> data ;
+    CreateTrivialData(data, 40960);
+    auto correct = std::reduce(data.begin(), data.end(), static_cast<double>(0));
+    VectorThreadStride<double> threads;
+
+    threads.start();
+    auto check = threads.reduce(data.data(), data.size(), static_cast<double>(0));
+    EXPECT_EQ(correct, check) << "VectorStrideThreading failed";
 
 }

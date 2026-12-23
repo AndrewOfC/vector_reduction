@@ -10,9 +10,13 @@ set(LIB_FILES
     vector_reduce_simd.cpp
     vector_reduce_varargs.cpp
     vector_reduce_varargs_simd.cpp
+    cpu_reduce.cpp
     vectorthreading.cpp
     vectorthreading.hpp
-    cpu_reduce.cpp
+    vector_thread_stride.cpp
+        vector_thread_stride.hpp
+        threadcore.cpp
+        threadcore.hpp
 )
 
 if(IS_SVE2)

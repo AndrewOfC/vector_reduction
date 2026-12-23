@@ -57,6 +57,7 @@ struct BenchmarkRecord {
     double sve_speedup ;
     double cpu_speedup ;
     double threaded_speedup ;
+    double thread_stride_speedup ;
 };
 
 struct BenchmarkResults {
@@ -85,6 +86,6 @@ template<typename T>
 void filldata(vector_aligned64_t<T>& data, size_t size, bool simple) ;
 
 template<typename T>
-bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkRecord& record, int thread_count, bool simple = false) ;
+bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkRecord& record, int thread_count, bool threads_only=false, bool simple = false) ;
 
 #endif //REDUX_REDUX_HPP
