@@ -55,6 +55,7 @@ T VectorThreadStride<T>::reduce(const T* data_, size_t len, T initial)
 template<typename T>
 void VectorThreadStride<T>::run(int lane)
 {
+    set_affinity(lane);
     for( ;; ) {
         if ( wait_for_work([this, lane]{return lengths[lane] ==0 ; } ) )
             return ;

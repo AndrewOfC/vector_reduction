@@ -30,6 +30,7 @@ VectorThreading<T>::~VectorThreading()
 template<typename T>
 void VectorThreading<T>::run(int index)
 {
+    set_affinity( index );
     data_ptrs[index] = nullptr;
     for ( ;; ) {
         if ( wait_for_work([this, index](){ return data_ptrs[index] == nullptr; }) )
