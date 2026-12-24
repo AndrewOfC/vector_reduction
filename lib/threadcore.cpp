@@ -89,6 +89,20 @@ void threadcore::launch()
     busy_cv.notify_all();
 }
 
+void threadcore::set_affinity(int index)
+{
+#ifdef __linux__
+    cpu_set_t cpuset;
+    CPU_ZERO(&cpuset);
+    CPU_SET(index, &cpuset);
+
+    pthread_setaffinity_np(pthread_self(), sizeof(cpu_set_t), &cpuset);
+#else
+#error "not implemented for this OS"
+#endif
+
+}
+
 void threadcore::threadFunction(threadcore* core, int index)
 {
     core->run(index);

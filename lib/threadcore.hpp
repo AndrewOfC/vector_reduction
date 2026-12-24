@@ -24,17 +24,35 @@ protected:
     using work_test_t = std::function<bool(void)> ;
     using lock_t = std::unique_lock<std::mutex> ;
     lock_t get_lock() { return lock_t(busy_mutex); }
-    void wait_for_done(std::unique_lock<std::mutex> &lock);
+    /**
+     * wait for work on a batch to be done or all threads to be ready at start
+     * @param lock
+     */
+    void wait_for_done(lock_t &lock);
+    /**
+     * launch a batch of work
+     */
     void launch() ;
+    /**
+     * method to invoke to have thread associated with a specific core.
+     * Invoke from your overriden run() method
+     * @param index
+     */
+    void set_affinity(int index) ;
 
 private:
     static void threadFunction(threadcore* core, int index) ;
+
+    /**
+     * Override to implement specific thread work
+     * @param index
+     */
     virtual void run(int index) = 0;
     std::thread* threads = nullptr;
     int busies = 0;
     bool stop_ = false;
     std::mutex busy_mutex;
-    std::condition_variable busy_cv, ready_cv;
+    std::condition_variable busy_cv, ready_cv ;
 };
 
 
