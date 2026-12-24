@@ -37,7 +37,7 @@
 #include <experimental/simd>
 #include <boost/align/aligned_allocator.hpp>
 
-
+#define DEFAULT_SPEEDUP -1.0
 struct BenchmarkRecord {
     BenchmarkRecord() = default;
     BenchmarkRecord(const BenchmarkRecord& record) = default ;
@@ -47,17 +47,18 @@ struct BenchmarkRecord {
     size_t iterations;
     int thread_count ;
 
-    double std_reduce_speedup ;
-    double std_execution_par_speedup ;
-    double intrinsic_speedup ;
-    double std_simd_speedup ;
-    double std_simple_simd_speedup ;
-    double std_vararg_speedup ;
-    double std_vararg_speedup_simd ;
-    double sve_speedup ;
-    double cpu_speedup ;
-    double threaded_speedup ;
-    double thread_stride_speedup ;
+    double std_reduce_speedup = DEFAULT_SPEEDUP ;
+    double std_execution_par_speedup = DEFAULT_SPEEDUP ;
+    double intrinsic_speedup = DEFAULT_SPEEDUP ;
+    double std_simd_speedup = DEFAULT_SPEEDUP ;
+    double std_simple_simd_speedup  = DEFAULT_SPEEDUP ;
+    double std_vararg_speedup = DEFAULT_SPEEDUP ;
+    double std_vararg_speedup_simd = DEFAULT_SPEEDUP ;
+    double sve_speedup = DEFAULT_SPEEDUP ;
+    double cpu_speedup = DEFAULT_SPEEDUP ;
+    double threaded_speedup = DEFAULT_SPEEDUP ;
+    double thread_stride_speedup = DEFAULT_SPEEDUP ;
+    double simd_std_speedup = DEFAULT_SPEEDUP ;
 };
 
 struct BenchmarkResults {
@@ -86,6 +87,6 @@ template<typename T>
 void filldata(vector_aligned64_t<T>& data, size_t size, bool simple) ;
 
 template<typename T>
-bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkRecord& record, int thread_count, bool threads_only=false, bool simple = false) ;
+bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkRecord& record, int thread_count, bool threads_only=false, bool doThreads = false, bool simple = false) ;
 
 #endif //REDUX_REDUX_HPP

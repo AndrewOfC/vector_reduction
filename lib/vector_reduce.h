@@ -46,6 +46,7 @@
 #include <stdint.h>
 
 #ifdef __cplusplus
+#include <vector>
 #include <experimental/simd>
 #endif
 
@@ -278,6 +279,9 @@ T vector_reduce_simple(const T *src, size_t len, T initial) ;
 template<typename T>
 T vector_reduce_simple_simd(const T *src, size_t len, T initial) ;
 
+
+template<typename T>
+T vector_reduce_simd_std(const T *src, size_t len, T initial) ;
 
 #endif
 

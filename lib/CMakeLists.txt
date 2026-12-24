@@ -13,10 +13,11 @@ set(LIB_FILES
     cpu_reduce.cpp
     vectorthreading.cpp
     vectorthreading.hpp
+    threadcore.cpp
+    threadcore.hpp
     vector_thread_stride.cpp
-        vector_thread_stride.hpp
-        threadcore.cpp
-        threadcore.hpp
+    vector_thread_stride.hpp
+    vector_simd_stdreduce.cpp
 )
 
 if(IS_SVE2)

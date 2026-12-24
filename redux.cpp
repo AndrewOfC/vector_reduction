@@ -58,6 +58,7 @@ int main(int argc, char *argv[])
     bool experiment = false ;
     int thread_count = 4;
     std::string cpu_name = getCpuNameFromProc(), machine_name = "", json_filename = "tmp.json" ;
+    bool threads_only = false, do_threads = false;
     try
     {
         po::options_description desc("Allowed options");
@@ -78,7 +79,8 @@ int main(int argc, char *argv[])
         ("machine-name,m", po::value<std::string>(&machine_name)->default_value("unknown"), "machine name for json output")
         ("simple", "run simple data set (0,1,2,3...)")
         ("thread-count", po::value<int>(&thread_count)->default_value(4), "number of threads to use for threaded reduction")
-        ("threads-only", "Run thread benchmarks only");
+        ("threads-only", "Run thread benchmarks only")
+        ("do-threads", "benchmark threaded implementations");
         po::variables_map vm;
         po::store(po::parse_command_line(argc, argv, desc), vm);
         po::notify(vm);
@@ -86,6 +88,9 @@ int main(int argc, char *argv[])
         cout << "CPU: " << cpu_name << endl;
         cout << "sizeof(vector_t<double>) = " << sizeof(vector_t<double>) << " ";
         cout << "vector_t<double>::size() = " << vector_t<double>::size() << endl ;
+
+        threads_only = vm.count("threads-only") != 0;
+        do_threads = vm.count("do-threads") != 0 || threads_only;
 
         if (vm.count("help"))
         {
@@ -161,7 +166,7 @@ int main(int argc, char *argv[])
         BenchmarkRecord record;
         if ( doDouble)
         {
-            BenchmarkRun<double>(sample_count, iterations, runTime, record, thread_count, simple);
+            BenchmarkRun<double>(sample_count, iterations, runTime, record, thread_count, threads_only, do_threads, simple);
         }
 
         if ( doFloat)

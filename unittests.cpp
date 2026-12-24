@@ -81,6 +81,9 @@ void TrivalTestInner(size_t n) {
     check = vector_reduce_cpu(data.data(), data.size(), static_cast<T>(0));
     EXPECT_EQ(correct, check) << "vector_reduce_cpu() failed";
 
+    check = vector_reduce_simd_std(data.data(), data.size(), static_cast<T>(0));
+    EXPECT_EQ(correct, check) << "vector_reduce_simd_std() failed";
+
     VectorThreading<T> threading(vector_reduce);
     threading.start();
     check = threading.reduce(data.data(), data.size(), static_cast<T>(0));

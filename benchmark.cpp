@@ -130,7 +130,8 @@ void BenchRunner<T>::run(T (*func)(const T *, size_t, T), const std::string& lab
 }
 
 template<typename T>
-bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkRecord& record, int thread_count, bool threads_only /*=false*/, bool simple /*= false*/)
+bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkRecord& record, int thread_count,
+    bool threads_only /*=false*/, bool doThreads /* = false */ , bool simple /*= false*/)
 {
     ostringstream default_stream ;
     vector_aligned64_t<T> data ;
@@ -223,13 +224,18 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
          * cpu_reduce
          */
         runner.run(vector_reduce_cpu, "cpu_reduce", &record.cpu_speedup);
+
+        /*
+         * simd_std_speedup
+         */
+        runner.run(vector_reduce_simd_std, "vector_reduce_simd_std", &record.simd_std_speedup);
     } // !threads_only
 
     /*
      * threading
      */
 
-    if ( ! isGitHubActions() ) { // for some reason, GitHub Actions doesn't like threading, even on a selfhosted runner, so we skip it there
+    if ( ! isGitHubActions() && doThreads ) { // for some reason, GitHub Actions doesn't like threading, even on a selfhosted runner, so we skip it there
         /*
          * Threading
          */
@@ -261,7 +267,7 @@ bool BenchmarkRun(size_t count, size_t iterations, double runTime, BenchmarkReco
     return true ;
 }
 
-template bool BenchmarkRun<double>(size_t count, size_t iterations, double runTime, BenchmarkRecord&, int, bool, bool simple /*= false*/) ;
-template bool BenchmarkRun<float>(size_t count, size_t iterations, double runTime, BenchmarkRecord&, int, bool, bool simple /*= false*/) ;
-template bool BenchmarkRun<int64_t>(size_t count, size_t iterations, double runTime, BenchmarkRecord&, int, bool, bool simple /*= false*/) ;
-template bool BenchmarkRun<int32_t>(size_t count, size_t iterations, double runTime, BenchmarkRecord&, int, bool, bool simple /*= false*/) ;
+template bool BenchmarkRun<double>(size_t count, size_t iterations, double runTime, BenchmarkRecord&, int, bool, bool, bool simple /*= false*/) ;
+template bool BenchmarkRun<float>(size_t count, size_t iterations, double runTime, BenchmarkRecord&, int, bool, bool, bool simple /*= false*/) ;
+template bool BenchmarkRun<int64_t>(size_t count, size_t iterations, double runTime, BenchmarkRecord&, int, bool, bool, bool simple /*= false*/) ;
+template bool BenchmarkRun<int32_t>(size_t count, size_t iterations, double runTime, BenchmarkRecord&, int, bool, bool, bool simple /*= false*/) ;
