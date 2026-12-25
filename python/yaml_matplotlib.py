@@ -1,3 +1,4 @@
+import bz2
 import sys, os
 import argparse
 import yaml
@@ -13,8 +14,12 @@ def check_sources(job):
     return success
 
 def gather_xs(job):
-    with open(job['plots'][0]['data']) as f:
-        records = json.load(f)[job['records']]
+    file = job['plots'][0]['data']
+    if file.endswith(".bz2"):
+        records = json.load(bz2.open(file))['records']
+    else:
+        records = json.load(open(file))['records']
+    
     key = job['xdata']
     return [ r[key] for r in records  ]
 
@@ -22,8 +27,12 @@ def gather_samples(job):
 
     ys = []
     for plot in job["plots"]:
-        with open(plot["data"]) as f:
-            records = json.load(f)[job['records']]
+        file = plot["data"]
+        if file.endswith(".bz2"):
+            records = json.load(bz2.open(file))['records']
+        else:
+            records = json.load(open(file))['records']
+
         label = plot['title']
         for field in job['fields']:
             key = field['key']
@@ -31,13 +40,23 @@ def gather_samples(job):
         ys.append((ydata, label))
     return ys
 
+
+def mkSize(sx):
+    sx = sx.split("x")
+    sx = tuple(int(x) for x in sx)
+    return (*sx, 'px')
+
+
 def main():
 
     parser = argparse.ArgumentParser()
 
     parser.add_argument("file", help="Path to the YAML file")
+    parser.add_argument("--size", default="800x600", help="Size of the plot")
 
     args = parser.parse_args()
+
+    sz = mkSize(args.size)
 
     with open(args.file, "r") as f:
         job = yaml.safe_load(f)
@@ -45,7 +64,7 @@ def main():
     if not check_sources(job):
         sys.exit(2)
 
-    yx, ax = plt.subplots()
+    yx, ax = plt.subplots(figsize=sz)
     xs = gather_xs(job)
     for plot in gather_samples(job):
         plt.plot(xs, plot[0], label=plot[1])
