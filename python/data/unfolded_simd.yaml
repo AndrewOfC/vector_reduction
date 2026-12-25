@@ -1,0 +1,20 @@
+
+display: false
+output: ../data/unfolded_simd.png
+title: "Unfolded SIMD Reduction"
+records: records
+xlabel: "Sample Count"
+ylabel: "Speedup vs Simple Implementation"
+xdata: "sample_count"
+fields:
+    - key: std_simd_speedup
+      label: "Unfolded SIMD Speedup"
+plots:
+    - title: "Xeon 6975P-C"
+      data: ../data/c8i.xlarge-3.json.bz2
+    - title: "AMD EPYC 9R45"
+      data: ../data/c8a.xlarge-3.json.bz2
+    - title: "Graviton 3"
+      data: ../data/c7g.xlarge-3.json.bz2
+    - title: "Apple M4"
+      data: ../data/apple-m4-3.json.bz2
