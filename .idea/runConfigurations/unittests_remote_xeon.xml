@@ -1,5 +1,5 @@
 <component name="ProjectRunConfigurationManager">
-  <configuration default="false" name="unittests-remote" type="com.jetbrains.cidr.remote.gdbserver.type" factoryName="com.jetbrains.cidr.remote.gdbserver.factory" PROGRAM_PARAMS=":3333 unittests " REDIRECT_INPUT="false" ELEVATE="false" USE_EXTERNAL_CONSOLE="false" EMULATE_TERMINAL="false" PASS_PARENT_ENVS_2="true" PROJECT_NAME="redux" TARGET_NAME="unittests" CONFIG_NAME="Debug" version="1" RUN_TARGET_PROJECT_NAME="redux" RUN_TARGET_NAME="unittests">
+  <configuration default="false" name="unittests-remote-xeon" type="com.jetbrains.cidr.remote.gdbserver.type" factoryName="com.jetbrains.cidr.remote.gdbserver.factory" PROGRAM_PARAMS=":3333 unittests " REDIRECT_INPUT="false" ELEVATE="false" USE_EXTERNAL_CONSOLE="false" EMULATE_TERMINAL="false" PASS_PARENT_ENVS_2="true" PROJECT_NAME="redux" TARGET_NAME="unittests" CONFIG_NAME="Debug" version="1" RUN_TARGET_PROJECT_NAME="redux" RUN_TARGET_NAME="unittests">
     <custom-gdb-server version="1" gdb-connect="ec2-xeon:3333" executable="" warmup-ms="0" download-type="ALWAYS" sshConfigName="ubuntu@ec2-xeon:22 key" uploadFile="$PROJECT_DIR$/../../../ubuntu/unittests" defaultGdbServerArgs=":3333 $PROJECT_DIR$/../../../ubuntu/unittests">
       <debugger kind="GDB" isBundled="true" />
     </custom-gdb-server>
