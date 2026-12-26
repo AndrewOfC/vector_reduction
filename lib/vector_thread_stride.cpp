@@ -53,27 +53,40 @@ template<typename T>
 T VectorThreadStride<T>::reduce(const T* data_, size_t len, T initial)
 {
     auto lock = get_lock();
+    auto length_per_thread = len / this->num_threads;
     auto remainder = len % this->num_threads;
 
-    auto length_per_thread = len / this->num_threads;
-    for ( int i = 0; i < num_threads; i++ )
-        lengths[i] = length_per_thread;
+    len -= remainder;
+    int n = 0 ;
+    while ( len > 0 )
+    {
+        results[n] = 0 ;
+        if ( len > length_per_thread )
+            lengths[n] = length_per_thread;
+        else
+            lengths[n] = len;
+
+        len -= lengths[n] ;
+        n += 1 ;
+    } // while
+    for ( auto i = n ; i < num_threads; i++ )
+        lengths[i] = 0 ;
 
     this->data = data_;
 
-    launch() ;
+    launch(n) ;
 
     int offset = length_per_thread * num_threads;
-    for (size_t i = 0; i < remainder; i++)
+    for ( size_t j = 0; j < remainder; j++)
     {
-        initial += data[offset + i];
+        initial += data[offset + j];
     }
 
     wait_for_done(lock);
 
-    for ( int i = 0; i < num_threads; i++ )
+    for ( int j = 0; j < n ; j++ )
     {
-        initial += this->results[i];
+        initial += this->results[j];
     }
     return initial;
 }

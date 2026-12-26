@@ -97,7 +97,7 @@ T VectorThreading<T>::reduce(const T* data, size_t len, T initial)
             len -= lengths[i] ;
             i++;
         }
-        launch() ;
+        launch(i) ;
 
     // Wait for all threads to finish
         wait_for_done(lock);

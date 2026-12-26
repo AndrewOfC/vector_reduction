@@ -30,6 +30,7 @@
 #include <condition_variable>
 #include <functional>
 #include <mutex>
+#include <vector>
 
 
 class threadcore {
@@ -54,7 +55,7 @@ protected:
     /**
      * launch a batch of work
      */
-    void launch() ;
+    void launch(int n_threads) ;
     /**
      * method to invoke to have thread associated with a specific core.
      * Invoke from your overriden run() method
@@ -70,7 +71,7 @@ private:
      * @param index
      */
     virtual void run(int index) = 0;
-    std::thread* threads = nullptr;
+    std::vector<std::thread> threads;
     int busies = 0;
     bool stop_ = false;
     std::mutex busy_mutex;

@@ -94,7 +94,6 @@ void TrivalTestInner(size_t n) {
     check = threading2.reduce(data.data(), data.size(), static_cast<T>(0));
     EXPECT_EQ(correct, check) << "VectorThreadStride failed " << data.size() ;
 
-
 #if defined(__ARM_FEATURE_SVE)
     check = sve_reduce(data.data(), data.size(), static_cast<T>(0));
     EXPECT_EQ(correct, check) << "sve_reduce failed";
@@ -163,3 +162,17 @@ TEST(StrideThreading, Double)
     EXPECT_EQ(correct, check) << "VectorStrideThreading failed";
 
 }
+
+TEST(StrideThreading, ThreadIssue)
+{
+    vector_aligned64_t<double> data ;
+    CreateTrivialData(data, 7);
+    auto correct = std::reduce(data.begin(), data.end(), static_cast<double>(0));
+    VectorThreadStride<double> threads;
+
+    threads.start();
+    auto check = threads.reduce(data.data(), data.size(), static_cast<double>(0));
+    EXPECT_EQ(correct, check) << "VectorStrideThreading failed";
+
+}
+
