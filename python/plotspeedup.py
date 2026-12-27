@@ -82,8 +82,17 @@ Labels = {
         "std_vararg_speedup_simd": "Varargs SIMD",
         "std_execution_par_speedup": "Execution Parallel",
         "threaded_speedup": "Threaded",
-        "sve_speedup": "SVE"
+        "sve_speedup": "SVE",
+        "simd_std_speedup": "std::reduce with simd",
+        "threaded_speedup": "threaded reduction",
+        "thread_stride_speedup": "threaded reduction w/stride"
     }
+
+def LabelCheck(record):
+    for key in Labels.keys():
+        if key not in record:
+            return False
+    return True
 
 def scrub_compiler_options(opts):
     removes = {"-Wall", "-Wextra", "-Wpedantic", "-Werror", "-mavx2", "-DPARALLEL"}
@@ -127,7 +136,7 @@ def main():
             data = json.load(open(file))
 
         machine = args.machine or data.get("cpu_name") or data.get("machine", "unknown")
-        keys = ("std_reduce_speedup", "std_simple_simd_speedup", "std_simd_speedup", "cpu_speedup", "intrinsic_speedup")
+        keys = ("std_reduce_speedup", "std_simple_simd_speedup", "std_simd_speedup", "cpu_speedup", "intrinsic_speedup", "std_vararg_speedup_simd")
 
         x,ys = gatherSamples(data, args.sample_count_limit, keys)
 
@@ -148,7 +157,8 @@ def main():
 
         plt.legend()
         if args.render:
-            output_name = file.replace(".json", ".png")
+            output_name = file.replace(".json.bz2", ".png")
+            output_name = output_name.replace(".json", ".png")
             plt.savefig(output_name)
             print(f"rendered {output_name}")
         else:

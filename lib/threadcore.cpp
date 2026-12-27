@@ -1,6 +1,28 @@
-//
-// Created by andrew on 12/10/26.
-//
+/*
+ * MIT License
+ * 
+ * Copyright (c) 2026 Andrew Ellis Page
+ * 
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ * 
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ * 
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ * 
+ * SPDX short identifier: MIT
+ */
 
 #include "threadcore.hpp"
 
@@ -11,36 +33,26 @@
 #include <cassert>
 
 threadcore::threadcore(int num_threads_)
-: num_threads(num_threads_ == -1 ? std::thread::hardware_concurrency() : num_threads_), threads(nullptr), busies(0)
+: num_threads(num_threads_ == -1 ? std::thread::hardware_concurrency() : num_threads_), busies(0)
 {
-
+    threads.reserve(num_threads);
 }
 
 threadcore::~threadcore()
 {
     stop() ;
-    delete [] threads ;
 }
 
 void threadcore::start()
 {
-    if ( threads != nullptr )
-    {
-#ifndef NDEBUG
-        std::cerr << __PRETTY_FUNCTION__ << " Threads already started" << std::endl;
-#endif
-        return ;
+    auto lock = get_lock();
+    busies = num_threads ;
+    for (int i = 0; i < num_threads; ++i) {
+        threads.emplace_back(&threadcore::threadFunction, this, i) ;
     }
-    threads = new std::thread[num_threads];
-    {
-        auto lock = get_lock();
-        busies = num_threads ;
-        for (int i = 0; i < num_threads; ++i) {
-            threads[i] = std::thread(&threadcore::threadFunction, this, i);
-        }
-        while (busies > 0) {
-            ready_cv.wait(lock);
-        }
+
+    while (busies > 0) {
+        ready_cv.wait(lock);
     }
 }
 
@@ -54,9 +66,12 @@ void threadcore::stop()
     while (busies > 0) {
         ready_cv.wait(lock);
     }
-    for (int i = 0; i < num_threads; ++i) {
-        threads[i].join();
+
+    for ( auto& t: threads )
+    {
+        t.join();
     }
+    threads.clear();
 }
 
 bool threadcore::wait_for_work(work_test_t wait_condition)
@@ -64,7 +79,7 @@ bool threadcore::wait_for_work(work_test_t wait_condition)
     lock_t lock(busy_mutex);
     busies -= 1 ;
     ready_cv.notify_one(); //TODO test for zero busies here to avoid spurious wake ups
-    while ( wait_condition()  ) {
+    while ( wait_condition() ) {
         busy_cv.wait(lock);
         if ( stop_ ) {
             busies -= 1 ;
@@ -83,9 +98,9 @@ void threadcore::wait_for_done( std::unique_lock<std::mutex>&lock)
 }
 
 
-void threadcore::launch()
+void threadcore::launch(int n_threads)
 {
-    busies = num_threads ;
+    busies = n_threads > num_threads ? num_threads : n_threads  ;
     busy_cv.notify_all();
 }
 
