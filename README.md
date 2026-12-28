@@ -1,3 +1,7 @@
+Any questions about integrating or using this code, feel free to email us at:
+
+# [info@pythonminutes.com](mailto:info@pythonminutes.com) 
+
 # Overview
 
 Experiments with leveraging AVX-512 and NEON for vectorized
@@ -7,22 +11,23 @@ reduction operations, using python for code generation.
 In this example we produce a vector reduction function that can be used with
 AVX-512 and NEON.
 
-With proper coding techniques we can achieve performances of 25x
-for double precision floating point data with Xeon processors.
+With proper coding techniques we can achieve performances of 5-6x for double precision floating point data with Xeon processors.
 
 ## One Example:
 
 ![c8i-double.png](imgs/i9-11950H-2.png)
 
-| Implementation   | Description |
+| Technique   | Description   |
 |---|---|
-| [std::reduce](https://en.cppreference.com/cpp/algorithm/reduce)  | standard library reduction function   |
-| Simple SIMD  | Use of std::experimental::simd in a simple loop   |
-| Unfolded SIMD  | Use of multiple variables (registers) to perform the reduction in parallel   |
-| Unfolded CPU               | Use of multiple variables (registers) to perform the reduction in parallel on the non-vector CPU registers                                                                              |
+|std::reduce   | C++ stdlib [std::reduce](https://en.cppreference.com/cpp/algorithm/reduce)   |
+|Unfolded SIMD                         | Unfolded reduction with SIMD types([code](https://github.com/AndrewOfC/vector_reduction/blob/822374d0c1ade93e67f4ebf6c6345d1734613e49/lib/vector_reduce_simd.cpp#L46))                                                                                                                                                                                                                                                                                |
+|Unfolded CPU                                      | Unfolded reduction with CPU ([code](https://github.com/AndrewOfC/vector_reduction/blob/822374d0c1ade93e67f4ebf6c6345d1734613e49/lib/cpu_reduce.cpp#L35))                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+|Intrinsics                                                  | Unfolded reduction with compiler intrinsics ([code](https://github.com/AndrewOfC/vector_reduction/blob/822374d0c1ade93e67f4ebf6c6345d1734613e49/lib/vector_reduce_double.c#L40))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+|Varargs SIMD                                                            | SIMD types with a template varargs reduction ([code](https://github.com/AndrewOfC/vector_reduction/blob/822374d0c1ade93e67f4ebf6c6345d1734613e49/lib/vector_reduce_varargs_simd.cpp#L50))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+|Simple SIMD              | Simplistic reduction loop with std::experimental::simd types ([code](https://github.com/AndrewOfC/vector_reduction/blob/822374d0c1ade93e67f4ebf6c6345d1734613e49/lib/vector_reduce_simple.cpp#L54))                                                                             |
 
 However in this case, the simple implmentation is not taking advantage of the 
-avx512 registers.  If we enable -ffast-math, we can see the simple implementation is able to take advantage of the avx512 registers, but the unfolded version is still faster.
+avx512 registers.  We enable -ffast-math, we can see the simple implementation is able to take advantage of the avx512 registers, but the unfolded version is still faster.
 
 ![](imgs/xeon-8488C-fast-math.png)
 
@@ -38,19 +43,6 @@ In the case of AVX-512, each register is 64 bytes in size. So each
 add is adding 8 doubles at once or 16 floats. By using multiple
 registers, we can take advantage of the parallelism of the CPU
 where available.
-
-# Files
-
-| File/dir         | Description                                                   |
-|------------------|---------------------------------------------------------------|
-| lib              | separate library files, may be used for other projects        |
-| data             | data from benchmarking runs                                   |
-| imgs             | images used in the README                                     |
-| python           | python code for code generation                               |  
-| benchmark.cpp    | benchmark code for performance testing                        | 
-| unittests.cpp    | unit tests for the library                                    | 
-| redux.cpp        | main file for benchmarking and testing                        |
-| samplecounts.cpp | sample counts for benchmarking highlighting zones of interest |
 
 ## Python
 
@@ -90,18 +82,6 @@ will not use parallel registers for the reduction.
 When we apply the same pattern of using multiple variables (registers) to the
 experimental simd code we recover the performance on par with the
 intrinsics version.
-
-## 32 Variables unfolded.
-
-32 was chosen (though it can be rendered to more or less with the option
-supplied in the python code). Since both AVX and NEON have 32 registers.
-However, in both
-the intrinsics implementation and the experimental simd implementation, we are
-only using 16 registers. This is because
-the reduction code is compiled with `-mavx512f` and `-mavx512vl`, which enables
-the use of AVX-512 instructions,
-The compiler only uses 16 when we look at the compiled assembly code at the -O3
-level.
 
 # Applications
 
@@ -144,7 +124,7 @@ With Double precision floating point (64-bit) and enabling --ffast-math, we can 
 | Platform                       | Approx Speedup vs simple loop |
 |--------------------------------|:-----------------------------:|
 | std::reduce                    |              2x               |
-| Apple M4                       |              13x              |
+| Apple M4                       |              5x              |
 | Intel Xeon(R) 6975P-C(EC2 c8i) |              5x              |
 | i9-11950Hi9-11950H             |              6x              |
 | AMD EPYC9R45                   |              6x              |
